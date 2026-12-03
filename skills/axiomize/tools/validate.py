@@ -199,7 +199,11 @@ def gillespie_sir_once(beta, gamma, I0, N, t_max=180.0, rng=None):
         total = rate_infection + rate_recovery
         if total <= 0:
             break
-        t += rng.exponential(1.0 / total)
+        next_t = t + float(rng.exponential(1.0 / total))
+        if next_t > t_max:
+            t = t_max
+            break
+        t = next_t
         if rng.random() < rate_infection / total:
             S -= 1
             I += 1

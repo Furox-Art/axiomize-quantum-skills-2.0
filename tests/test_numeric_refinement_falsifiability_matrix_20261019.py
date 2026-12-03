@@ -12,7 +12,7 @@ import pytest
 
 from axiomize import numerical_verification as verify
 from axiomize import scientific_stress
-from axiomize.model_ir import ModelFamily
+from axiomize.model_ir import ModelFamily, ModelIR
 
 
 def model(family):
@@ -41,13 +41,105 @@ def pde_snapshot(ir, **kwargs):
     }
 
 
-def test_direct_difference_rejects_mismatched_scientific_array_shapes():
+@pytest.mark.parametrize("reference,candidate", [
+    (np.ones(10), np.ones(11)),
+    (np.ones((2, 3)), np.ones((3, 2))),
+    (np.ones((2, 1)), np.ones(2)),
+])
+def test_direct_difference_rejects_mismatched_scientific_array_shapes(reference, candidate):
     with pytest.raises(ValueError, match="shape mismatch"):
-        verify._relative_errors(np.ones(10), np.ones(11))
+        verify._relative_errors(reference, candidate)
 
 
-def test_direct_difference_has_zero_error_for_identical_observations():
-    assert verify._relative_errors(np.ones(10), np.ones(10)) == (0.0, 0.0, 0.0)
+@pytest.mark.parametrize("value", [0.0, 1.0, 1e180, np.finfo(float).max])
+def test_direct_difference_has_zero_error_for_identical_observations(value):
+    observations = np.full(10, value)
+    assert verify._relative_errors(observations, observations) == (0.0, 0.0, 0.0)
+
+
+@pytest.mark.parametrize("magnitude", [1.0, 1e180, 1e-180])
+def test_direct_difference_preserves_rms_and_epsilon_denominator_semantics(magnitude):
+    reference = magnitude * np.array([[3.0, 4.0], [0.0, 0.0]])
+    candidate = magnitude * np.array([[4.0, 2.0], [0.0, 0.0]])
+    absolute_rms = magnitude * math.sqrt(5.0 / 4.0)
+    eps = np.finfo(float).eps
+    expected = (
+        absolute_rms,
+        absolute_rms / max(2.5 * magnitude, eps),
+        2.0 * magnitude / max(4.0 * magnitude, eps),
+    )
+    assert verify._relative_errors(reference, candidate) == pytest.approx(expected, rel=1e-14, abs=0.0)
+
+
+def test_direct_difference_large_finite_scalar_retains_nonzero_discrepancy():
+    reference = np.array([1e180])
+    candidate = np.array([1.00000001e180])
+    difference = float(candidate[0] - reference[0])
+    actual = verify._relative_errors(reference, candidate)
+    assert all(math.isfinite(value) for value in actual)
+    assert actual == pytest.approx((difference, difference / 1e180, difference / 1e180))
+    assert actual[1] == pytest.approx(1e-8, rel=1e-7, abs=0.0)
+
+
+def test_direct_difference_at_float_limit_does_not_overflow_rms():
+    limit = np.finfo(float).max
+    reference = np.array([limit, -limit])
+    assert verify._relative_errors(reference, reference / 2) == pytest.approx((limit / 2, 0.5, 0.5))
+
+
+def test_direct_difference_zero_reference_keeps_epsilon_floor():
+    eps = np.finfo(float).eps
+    actual = verify._relative_errors(np.zeros(2), eps * np.array([1.0, -2.0]))
+    assert actual == pytest.approx((eps * math.sqrt(2.5), math.sqrt(2.5), 2.0), abs=0.0)
+
+
+@pytest.mark.parametrize("invalid", [float("nan"), float("inf"), -float("inf")])
+@pytest.mark.parametrize("operand", ["reference", "candidate", "both"])
+def test_direct_difference_rejects_nonfinite_operands(invalid, operand):
+    reference = [1.0, invalid if operand in {"reference", "both"} else 2.0]
+    candidate = [1.0, invalid if operand in {"candidate", "both"} else 2.0]
+    with pytest.raises(ValueError, match="finite"):
+        verify._relative_errors(reference, candidate)
+
+
+@pytest.mark.parametrize("reference,candidate", [
+    ([-np.finfo(float).max], [np.finfo(float).max]),  # unrepresentable difference
+    ([0.0], [np.finfo(float).max]),  # unrepresentable relative metrics
+    ([10**1000], [1.0]),  # unrepresentable operand
+    ([0.0] * 5, [np.nextafter(0.0, 1.0), 0.0, 0.0, 0.0, 0.0]),  # RMS underflow
+    ([np.finfo(float).max, 0.0], [np.finfo(float).max, np.nextafter(0.0, 1.0)]),  # relative underflow
+])
+def test_direct_difference_rejects_unrepresentable_comparisons(reference, candidate):
+    with pytest.raises(ValueError, match="finite|representable"):
+        verify._relative_errors(reference, candidate)
+
+
+def test_direct_difference_rejects_empty_observations():
+    with pytest.raises(ValueError, match="empty"):
+        verify._relative_errors(np.empty((0, 2)), np.empty((0, 2)))
+
+
+@pytest.mark.parametrize("family", [ModelFamily.ODE, ModelFamily.DAE, ModelFamily.PDE])
+@pytest.mark.parametrize("invalid", [float("nan"), float("inf"), -float("inf")])
+def test_nonfinite_refinement_cannot_be_masked_as_zero_error(family, invalid):
+    def nonfinite(ir, **kwargs):
+        if family == ModelFamily.PDE:
+            actual = pde_snapshot(ir)
+            actual["states"]["u"][-1][0] = invalid
+            return actual
+        return {"status": "PASS", "states": {"x": [1.0, invalid]}}
+
+    with pytest.raises(ValueError, match="finite"):
+        study(model(family), nonfinite)
+
+
+def test_identical_zero_trajectories_still_pass_tolerance_refinement():
+    result = study(
+        model(ModelFamily.ODE),
+        lambda *args, **kwargs: {"status": "PASS", "states": {"x": [0.0, 0.0]}},
+    )
+    assert result["status"] == "PASS"
+    assert result["estimated_numerical_error"] == 0.0
 
 
 @pytest.mark.parametrize("errors,ratios", [
@@ -201,6 +293,29 @@ def test_refinement_of_unsupported_family_is_explicitly_not_applicable():
 
 def test_default_runtime_scope_remains_finite_and_reproducible():
     assert math.isfinite(verify._relative_errors(np.array([1.0]), np.array([2.0]))[0])
+
+
+def test_real_large_finite_ode_refinement_fails_strict_tolerance_instead_of_false_pass():
+    from axiomize.general_engine import simulate_model
+
+    ir = ModelIR.from_dict({
+        "schema_version": "1.0", "name": "large-finite-decay", "family": "ode",
+        "variables": [{"name": "x", "initial": 1e180}],
+        "parameters": [],
+        "equations": [{"target": "x", "expression": "-x", "kind": "derivative"}],
+    })
+    result = verify.numerical_refinement_study(
+        ir, simulate_once=simulate_model, t_span=(0.0, 1.0), points=3,
+        tolerance=1e-12, approve_heavy=True,
+    )
+    assert result["status"] == "FAIL", result
+    assert result["converged"] is False
+    assert result["comparisons"][-1]["max_relative_l2"] == pytest.approx(7.4e-9, rel=0.1, abs=0.0)
+    assert math.isfinite(result["estimated_numerical_error"])
+    assert result["estimated_numerical_error"] > 0.0
+    for comparison in result["comparisons"]:
+        assert all(math.isfinite(value) and value > 0.0
+                   for value in comparison["state_errors"]["x"].values())
 
 
 def test_real_scipy_ode_tolerance_refinement_uses_actual_native_trajectories():

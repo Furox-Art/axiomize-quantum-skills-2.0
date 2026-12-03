@@ -184,6 +184,11 @@ cp -r axiomize-quantum-skills-2.0/skills/quantum-reasoning ~/.config/opencode/sk
   model-backed steps, both behind the consumption guard in `axiomize policy`.
 - **Explicit honesty rules**: rejected lenses must carry a reason, every quantity carries a
   unit, and every model states what observation would falsify it.
+- **Finite numerical verification**: mesh/tolerance refinement uses scaled RMS differences
+  and rejects nonfinite or unrepresentable comparisons rather than reporting zero error.
+- **Bounded stochastic SIR horizon**: both Gillespie implementations accept events at or
+  before `t_max`; later events stop at `t_max` without changing state or event count, or
+  drawing an event choice.
 
 ## Benchmarks
 
