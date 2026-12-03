@@ -92,15 +92,15 @@ Structured JSON in, structured JSON out (API v1). Tools that can be expensive
 ### npm launcher
 
 The npm package is a **thin Node launcher shim for the same CLI** — six files, about
-66.7 kB unpacked (about 25 kB as a tarball), and no engine of its own. It requires the
+75.3 KiB unpacked (28,797 bytes as a tarball), and no engine of its own. It requires the
 Python package; without it, Python exits `1` with `ModuleNotFoundError` and the launcher
 propagates that code. The launcher exits `127` only when the interpreter itself cannot
 be launched, and names the command it tried; set `AXIOMIZE_PYTHON` to override it.
 
 ```bash
 pip install axiomize-quantum-skills-2.0
-npx axiomize-quantum --help      # -> the axiomize usage, exit 0
-npx axiomize-quantum benchmark   # -> {"status": "PASS", "passed": 12, "total": 12}
+npx -p axiomize-quantum-skills-2.0 axiomize-quantum --help      # -> the axiomize usage, exit 0
+npx -p axiomize-quantum-skills-2.0 axiomize-quantum benchmark   # -> {"status": "PASS", "passed": 12, "total": 12}
 ```
 
 From a checkout the same launcher runs as:
