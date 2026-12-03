@@ -165,7 +165,11 @@ def gillespie_sir_once(
         total = rate_infection + rate_recovery
         if total <= 0:
             break
-        t += float(generator.exponential(1.0 / total))
+        next_t = t + float(generator.exponential(1.0 / total))
+        if next_t > t_max:
+            t = t_max
+            break
+        t = next_t
         if generator.random() < rate_infection / total:
             susceptible -= 1
             infected += 1

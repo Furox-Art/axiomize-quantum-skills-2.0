@@ -19,16 +19,42 @@ _SimulateOnce = Callable[..., dict[str, Any]]
 
 
 def _relative_errors(reference: np.ndarray, candidate: np.ndarray) -> tuple[float, float, float]:
-    reference = np.asarray(reference, dtype=float)
-    candidate = np.asarray(candidate, dtype=float)
+    try:
+        reference = np.asarray(reference, dtype=float)
+        candidate = np.asarray(candidate, dtype=float)
+    except (TypeError, ValueError, OverflowError) as exc:
+        raise ValueError("refinement comparison operands must be finite numeric arrays") from exc
     if reference.shape != candidate.shape:
         raise ValueError(f"refinement comparison shape mismatch: {reference.shape} != {candidate.shape}")
-    diff = candidate - reference
-    abs_l2 = float(np.sqrt(np.mean(diff * diff)))
-    scale = float(np.sqrt(np.mean(reference * reference)))
-    rel_l2 = abs_l2 / max(scale, np.finfo(float).eps)
-    rel_linf = float(np.max(np.abs(diff))) / max(float(np.max(np.abs(reference))), np.finfo(float).eps)
-    return abs_l2, rel_l2, rel_linf
+    if reference.size == 0:
+        raise ValueError("refinement comparison arrays must not be empty")
+    if not np.all(np.isfinite(reference)) or not np.all(np.isfinite(candidate)):
+        raise ValueError("refinement comparison operands must be finite")
+    with np.errstate(over="ignore", invalid="ignore"):
+        diff = candidate - reference
+    if not np.all(np.isfinite(diff)):
+        raise ValueError("refinement comparison difference must be finite and representable")
+
+    def scaled_rms(values: np.ndarray, maximum: float) -> float:
+        if maximum == 0.0:
+            return 0.0
+        normalized = values / maximum
+        return maximum * float(np.sqrt(np.mean(normalized * normalized)))
+
+    # Preserve RMS (not Euclidean norm) while avoiding overflow when squaring.
+    diff_max = float(np.max(np.abs(diff)))
+    reference_max = float(np.max(np.abs(reference)))
+    abs_l2 = scaled_rms(diff, diff_max)
+    scale = scaled_rms(reference, reference_max)
+    eps = float(np.finfo(float).eps)
+    rel_l2 = abs_l2 / max(scale, eps)
+    rel_linf = diff_max / max(reference_max, eps)
+    metrics = (abs_l2, rel_l2, rel_linf)
+    if not all(math.isfinite(value) for value in metrics) or (
+        diff_max > 0.0 and any(value == 0.0 for value in metrics)
+    ):
+        raise ValueError("refinement comparison metrics must be finite and representable")
+    return metrics
 
 
 def _observed_order(errors: list[float], refinement_ratios: list[float]) -> float | None:
