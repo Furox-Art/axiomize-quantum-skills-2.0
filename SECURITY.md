@@ -59,7 +59,9 @@ otherwise.
 
 The npm 1.2.4 tarball carries a Sigstore build attestation. The PyPI 1.2.4 upload was
 made manually and has **no** PEP 740 attestation; PyPI 1.2.3 does have one. From 1.2.5
-onward, both registries publish by OIDC trusted publishing with a build attestation.
+onward, artifacts on both registries are published by the attested release workflow
+(OIDC trusted publishing); availability differs by registry: npm carries 1.2.5, 1.2.6
+and 1.2.7, while PyPI jumped from 1.2.5 straight to 1.2.7, so 1.2.6 exists only on npm.
 Three mechanisms are easy to confuse, and only the third is build provenance:
 
 | Mechanism | Proves | Does **not** prove |
