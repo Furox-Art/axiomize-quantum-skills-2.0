@@ -28,16 +28,6 @@ updates:
     # repository and would arrive as noise; pip-audit is the backstop for those.
     allow:
       - dependency-type: "direct"
-    # Mirrors the `<5` cap in pyproject.toml; the reasoning is recorded in
-    # requirements-test.txt. The z3-solver 5.3.1.0 macOS wheel's WHEEL metadata
-    # tag disagrees with its own filename, so `pip check` fails the macOS arm64
-    # wheel-cli job with "z3-solver 5.3.1.0 is not supported on this platform".
-    # Without this, Dependabot re-proposes 5.x and no PR can go green; drop the
-    # rule once an upstream 5.x release declares a tag pip accepts.
-    ignore:
-      - dependency-name: "z3-solver"
-        versions:
-          - ">=5.0.0"
     # One PR per family rather than one per package, so reviewing eleven version
     # bumps does not require eleven merges. Runtime packages stay in their own
     # group so a numpy bump is never bundled with a test-tooling bump.
