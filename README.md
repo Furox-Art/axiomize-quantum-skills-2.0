@@ -5,7 +5,7 @@ This is not a separate product. It ships [axiomize](https://github.com/Furox-Art
 Current package line: **1.2.7**
 
 ![License](https://img.shields.io/badge/license-MIT-blue)
-![Python](https://img.shields.io/python-3.11%2B-blue)
+![Python](https://img.shields.io/badge/python-3.11%2B-blue)
 ![CI](https://github.com/Furox-Art/axiomize-quantum-skills-2.0/actions/workflows/ci.yml/badge.svg)
 [![PyPI](https://img.shields.io/pypi/v/axiomize-quantum-skills-2.0)](https://pypi.org/project/axiomize-quantum-skills-2.0/)
 [![npm](https://img.shields.io/npm/v/axiomize-quantum-skills-2.0)](https://www.npmjs.com/package/axiomize-quantum-skills-2.0)
@@ -18,9 +18,11 @@ Download numbers live on the package pages themselves, where they are always cur
 **The npm 1.2.4 tarball carries Sigstore attestations, including a full SLSA v1 build
 provenance statement. The PyPI 1.2.4 upload was made manually and has no PEP 740
 attestation — do not describe that release as attested.** From 1.2.5 onward, artifacts on
-both registries are published by the attested release workflow (OIDC trusted publishing).
-The npm package is a **thin Node launcher shim**, not the engine: six files, about 66.7 kB
-unpacked (about 25 kB as a tarball), one job — spawn the Python CLI. So install the Python
+both registries are published by the attested release workflow (OIDC trusted publishing);
+availability differs by registry: npm carries 1.2.5, 1.2.6 and 1.2.7, while PyPI jumped
+from 1.2.5 straight to 1.2.7, so 1.2.6 exists only on npm.
+The npm package is a **thin Node launcher shim**, not the engine: six files, about 75.3 KiB
+unpacked (28,797 bytes as a tarball), one job — spawn the Python CLI. So install the Python
 package first. Details, the three mechanisms they are easy to confuse with, and a
 verification recipe are in
 [docs/publishing-checklist.md](docs/publishing-checklist.md#supply-chain).
@@ -182,6 +184,11 @@ cp -r axiomize-quantum-skills-2.0/skills/quantum-reasoning ~/.config/opencode/sk
   model-backed steps, both behind the consumption guard in `axiomize policy`.
 - **Explicit honesty rules**: rejected lenses must carry a reason, every quantity carries a
   unit, and every model states what observation would falsify it.
+- **Finite numerical verification**: mesh/tolerance refinement uses scaled RMS differences
+  and rejects nonfinite or unrepresentable comparisons rather than reporting zero error.
+- **Bounded stochastic SIR horizon**: both Gillespie implementations accept events at or
+  before `t_max`; later events stop at `t_max` without changing state or event count, or
+  drawing an event choice.
 
 ## Benchmarks
 
@@ -247,10 +254,13 @@ result is claimed.
 - Arbitrary code and theorem elaboration are **not** an OS sandbox. They require explicit
   trust. See [SECURITY.md](SECURITY.md) and [docs/security.md](docs/security.md).
 - **The npm package is a launcher shim, not a second implementation.** It is 6 files,
-  about 66.7 kB unpacked (about 25 kB as a tarball), and it does one thing: spawn the
+  about 75.3 KiB unpacked (28,797 bytes as a tarball), and it does one thing: spawn the
   Python CLI. If the Python package is not installed, the launcher propagates Python's
-  `ModuleNotFoundError`, which exits `1`; `npx axiomize-quantum` exits `127` only when no
-  Python interpreter can be launched at all, and says which interpreter it tried. Set
+  `ModuleNotFoundError`, which exits `1`;
+  `npx -p axiomize-quantum-skills-2.0 axiomize-quantum` exits `127` only when no Python
+  interpreter can be launched at all, and says which interpreter it tried.
+  `axiomize-quantum` is a bin name, not an npm package name, so a bare `npx axiomize-quantum`
+  cannot resolve. Set
   `AXIOMIZE_PYTHON` to pick one explicitly. There is no JavaScript engine here; use the
   `axiomize` console script or `python -m axiomize.cli` directly if you do not want the
   extra hop.

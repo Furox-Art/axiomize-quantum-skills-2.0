@@ -8,7 +8,69 @@ from types import SimpleNamespace
 import numpy as np
 import pytest
 
+from axiomize.network.epidemic import gillespie_sir_once as native_gillespie_sir_once
 from axiomize.tools import validate as v
+
+
+@pytest.fixture(params=[native_gillespie_sir_once, v.gillespie_sir_once], ids=["native", "standalone"])
+def gillespie(request):
+    return request.param
+
+
+class EventRNG:
+    """Prescribed waiting times and choices; unexpected draws fail the test."""
+
+    def __init__(self, waiting_times, choices):
+        self.waiting_times = iter(waiting_times)
+        self.choices = iter(choices)
+        self.scales = []
+        self.choice_calls = 0
+
+    def exponential(self, scale):
+        self.scales.append(scale)
+        return next(self.waiting_times)
+
+    def random(self):
+        self.choice_calls += 1
+        return next(self.choices)
+
+
+@pytest.mark.parametrize("waiting", [0.5, np.nextafter(1.0, 0.0), 1.0, np.nextafter(1.0, np.inf), 1.5])
+@pytest.mark.parametrize("choice", [0.0, 1.0], ids=["infection", "recovery"])
+def test_gillespie_horizon_boundary_preserves_state_and_rng(gillespie, waiting, choice):
+    accepted = waiting <= 1.0
+    infection = accepted and choice == 0.0
+    rng = EventRNG([waiting, 2.0], [choice] if accepted else [])
+    result = gillespie(0.3, 0.1, 1, 100, t_max=1.0, rng=rng)
+    assert result == {
+        "extinct_early": not infection,
+        "peak_I": 2 if infection else 1,
+        "final_R": 2 if infection else 1,
+        "t_end": waiting if accepted and not infection else 1.0,
+        "events": int(accepted),
+    }
+    assert rng.choice_calls == int(accepted)
+    expected_scales = [1.0 / 0.397]
+    if infection and waiting < 1.0:
+        expected_scales.append(1.0 / 0.788)
+    assert rng.scales == pytest.approx(expected_scales)
+
+
+def test_gillespie_checks_absolute_next_time_after_an_accepted_event(gillespie):
+    rng = EventRNG([0.75, 0.5], [0.0])
+    result = gillespie(0.3, 0.1, 1, 100, t_max=1.0, rng=rng)
+    assert result == {"extinct_early": False, "peak_I": 2, "final_R": 2, "t_end": 1.0, "events": 1}
+    assert rng.choice_calls == 1
+    assert rng.scales == pytest.approx([1.0 / 0.397, 1.0 / 0.788])
+
+
+def test_gillespie_seed_zero_rejects_first_event_beyond_horizon(gillespie):
+    rng = np.random.default_rng(0)
+    expected_rng = np.random.default_rng(0)
+    assert expected_rng.exponential(1.0 / 0.397) > 1.0
+    result = gillespie(0.3, 0.1, 1, 100, t_max=1.0, rng=rng)
+    assert result == {"extinct_early": True, "peak_I": 1, "final_R": 1, "t_end": 1.0, "events": 0}
+    assert rng.random() == expected_rng.random()
 
 
 @pytest.mark.parametrize("raw,answer", [(0,0.0),(1.5,1.5),("2.25",2.25)])
