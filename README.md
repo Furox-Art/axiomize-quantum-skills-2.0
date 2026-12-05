@@ -58,8 +58,9 @@ at commit `9c2990c`; that verification is a historical record, not a claim about
 
 ### Install
 
-`pip install axiomize-quantum-skills-2.0`. Python 3.11+. NumPy, SciPy, SymPy, NetworkX,
-statsmodels, Matplotlib, Control, CVXPY, CasADi and z3-solver come along automatically.
+`pip install axiomize-quantum-skills-2.0`. Python 3.11+. PyYAML, NumPy, SciPy, SymPy,
+NetworkX, statsmodels, Matplotlib, Control, CVXPY, CasADi and z3-solver come along
+automatically.
 
 ### 1. See what is actually installed
 
