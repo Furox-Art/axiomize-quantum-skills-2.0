@@ -2,7 +2,7 @@
 
 This is not a separate product. It ships [axiomize](https://github.com/Furox-Art/axiomize) and [quantum-reasoning-skill](https://github.com/Furox-Art/quantum-reasoning-skill) together. Install those repositories when you need only one of them. This repository is not a second MCP registration.
 
-Current package line: **1.2.7**
+Current package line: **1.2.8**
 
 ![License](https://img.shields.io/badge/license-MIT-blue)
 ![Python](https://img.shields.io/badge/python-3.11%2B-blue)
@@ -19,8 +19,8 @@ Download numbers live on the package pages themselves, where they are always cur
 provenance statement. The PyPI 1.2.4 upload was made manually and has no PEP 740
 attestation — do not describe that release as attested.** From 1.2.5 onward, artifacts on
 both registries are published by the attested release workflow (OIDC trusted publishing);
-availability differs by registry: npm carries 1.2.5, 1.2.6 and 1.2.7, while PyPI jumped
-from 1.2.5 straight to 1.2.7, so 1.2.6 exists only on npm.
+availability differs by registry: npm carries 1.2.5, 1.2.6, 1.2.7 and 1.2.8, while PyPI jumped
+from 1.2.5 straight to 1.2.7 and now also serves 1.2.8, so 1.2.6 exists only on npm.
 The npm package is a **thin Node launcher shim**, not the engine: six files, about 75.3 KiB
 unpacked (28,797 bytes as a tarball), one job — spawn the Python CLI. So install the Python
 package first. Details, the three mechanisms they are easy to confuse with, and a
@@ -53,8 +53,8 @@ static snapshot at full resolution, and the LaTeX sample it converts to, are in
 
 ## Quick start (verified against 1.2.0)
 
-The current package line is 1.2.7. The commands below were last re-verified against 1.2.0
-at commit `9c2990c`; that verification is a historical record, not a claim about 1.2.7.
+The current package line is 1.2.8. The commands below were last re-verified against 1.2.0
+at commit `9c2990c`; that verification is a historical record, not a claim about 1.2.8.
 
 ### Install
 
@@ -78,7 +78,7 @@ fenics                  UNAVAILABLE (fenics not installed)
 ```
 
 The full list has 13 entries. `axiomize capabilities` is the machine-readable equivalent and
-leads with `"axiomize_version": "1.2.7"`.
+leads with `"axiomize_version": "1.2.8"`.
 
 ### 2. Run the install-safe benchmark suite
 
@@ -135,7 +135,7 @@ high evidence. The other two subcommands are `select` (rank model candidates fro
 
 Every command above was run against `axiomize-quantum-skills-2.0` 1.2.0 at commit `9c2990c`
 on CPython 3.12.10 (Windows); that is a historical verification record. The current package
-line is 1.2.7. [docs/tutorial.md](docs/tutorial.md) is the full walkthrough with real output
+line is 1.2.8. [docs/tutorial.md](docs/tutorial.md) is the full walkthrough with real output
 for each step.
 
 ## Interfaces

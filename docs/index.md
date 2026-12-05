@@ -62,7 +62,7 @@ axiomize validate --N 1000000
 ```
 
 Verified at version 1.2.0, commit `9c2990c`, CPython 3.12.10. That is a historical
-record; the current package line is 1.2.7:
+record; the current package line is 1.2.8:
 
 ```json
 {"status": "PASS", "passed": 12, "total": 12, ...}
@@ -106,8 +106,8 @@ Full walkthrough: [tutorial.md](tutorial.md).
   tarball carries Sigstore attestations; the PyPI 1.2.4 upload has no PEP 740
   attestation. From 1.2.5 onward, artifacts on both registries are published by the
   attested release workflow (OIDC trusted publishing); availability differs by
-  registry: npm carries 1.2.5, 1.2.6 and 1.2.7, while PyPI jumped from 1.2.5 straight
-  to 1.2.7, so 1.2.6 exists only on npm.
+  registry: npm carries 1.2.5, 1.2.6, 1.2.7 and 1.2.8, while PyPI jumped from 1.2.5
+  straight to 1.2.7 and now also serves 1.2.8, so 1.2.6 exists only on npm.
 
 ## Links
 

@@ -3,7 +3,7 @@
 A beginner walkthrough. Every command in this page was executed against
 `axiomize-quantum-skills-2.0` **1.2.0** at commit `9c2990c` on CPython 3.12.10 (Windows),
 with numpy 2.5.3 and scipy 1.18.1. That verification is a historical record; the current
-package line is 1.2.7. If a command here stops working, that is a documentation bug worth
+package line is 1.2.8. If a command here stops working, that is a documentation bug worth
 reporting.
 
 There are two ways in. **Track A** installs the Python engine. **Track B** installs the
@@ -328,4 +328,4 @@ Fitted values come back with confidence intervals and explicit fit-quality score
 | `needs a model_ir ... JSONDecodeError: Unexpected UTF-8 BOM` | Your editor wrote a UTF-8 BOM. Save as plain UTF-8, no BOM |
 | `MigrationApprovalRequired` | Your IR uses a legacy field layout. Re-run with `--approve-migration` to see the preview diff, then update |
 | `npx -p axiomize-quantum-skills-2.0 axiomize-quantum` exits `127` saying it could not launch | No Python 3.11+ interpreter was found. Install Python, or set `AXIOMIZE_PYTHON` to an existing interpreter; the engine itself installs with `pip install axiomize-quantum-skills-2.0` |
-| `npx -p axiomize-quantum-skills-2.0 axiomize-quantum` fails with `SyntaxError: Unexpected token ';'` | You have the superseded `2.0.0` pinned. `npm install axiomize-quantum-skills-2.0@1.2.7`, or check `npm view axiomize-quantum-skills-2.0 dist-tags` |
+| `npx -p axiomize-quantum-skills-2.0 axiomize-quantum` fails with `SyntaxError: Unexpected token ';'` | You have the superseded `2.0.0` pinned. `npm install axiomize-quantum-skills-2.0@1.2.8`, or check `npm view axiomize-quantum-skills-2.0 dist-tags` |
