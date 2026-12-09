@@ -100,8 +100,8 @@ Full walkthrough: [tutorial.md](tutorial.md).
   human rubric layer is defined but unscored.
 - Arbitrary code and theorem elaboration are not an OS sandbox. See
   [security.md](security.md).
-- The npm package is a thin Node launcher shim (6 files, about 75.3 KiB unpacked;
-  28,797 bytes as a tarball) that spawns the Python CLI; it is not a second
+- The npm package is a thin Node launcher shim (6 files, about 76.3 KiB unpacked;
+  29,165 bytes as a tarball) that spawns the Python CLI; it is not a second
   implementation, so the Python package must be installed and on `PATH`. The npm 1.2.4
   tarball carries Sigstore attestations; the PyPI 1.2.4 upload has no PEP 740
   attestation. From 1.2.5 onward, artifacts on both registries are published by the

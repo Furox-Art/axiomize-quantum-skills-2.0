@@ -92,7 +92,7 @@ Structured JSON in, structured JSON out (API v1). Tools that can be expensive
 ### npm launcher
 
 The npm package is a **thin Node launcher shim for the same CLI** — six files, about
-75.3 KiB unpacked (28,797 bytes as a tarball), and no engine of its own. It requires the
+76.3 KiB unpacked (29,165 bytes as a tarball), and no engine of its own. It requires the
 Python package; without it, Python exits `1` with `ModuleNotFoundError` and the launcher
 propagates that code. The launcher exits `127` only when the interpreter itself cannot
 be launched, and names the command it tried; set `AXIOMIZE_PYTHON` to override it.
@@ -120,7 +120,8 @@ measured from `registry.npmjs.org`, holds six files and about 66.7 kB unpacked (
 attestations — an npm publish attestation plus a
 [SLSA v1 provenance](https://slsa.dev/provenance/v1) statement whose
 `runDetails.builder.id` is `https://github.com/actions/runner/github-hosted` (a SLSA
-builder ID, not a page) and whose `resolvedDependencies` pins this repository and
+builder ID, not a page) and whose `resolvedDependencies` pins this repository at
+its `gitCommit`, while `buildDefinition.externalParameters.workflow.path` names
 `.github/workflows/npm-publish.yml`. Its SHA-512 matches the registry `integrity` field
 and the digest inside both attestations.
 

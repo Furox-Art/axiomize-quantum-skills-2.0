@@ -21,8 +21,8 @@ attestation — do not describe that release as attested.** From 1.2.5 onward, a
 both registries are published by the attested release workflow (OIDC trusted publishing);
 availability differs by registry: npm carries 1.2.5, 1.2.6, 1.2.7 and 1.2.8, while PyPI jumped
 from 1.2.5 straight to 1.2.7 and now also serves 1.2.8, so 1.2.6 exists only on npm.
-The npm package is a **thin Node launcher shim**, not the engine: six files, about 75.3 KiB
-unpacked (28,797 bytes as a tarball), one job — spawn the Python CLI. So install the Python
+The npm package is a **thin Node launcher shim**, not the engine: six files, about 76.3 KiB
+unpacked (29,165 bytes as a tarball), one job — spawn the Python CLI. So install the Python
 package first. Details, the three mechanisms they are easy to confuse with, and a
 verification recipe are in
 [docs/publishing-checklist.md](docs/publishing-checklist.md#supply-chain).
@@ -255,7 +255,7 @@ result is claimed.
 - Arbitrary code and theorem elaboration are **not** an OS sandbox. They require explicit
   trust. See [SECURITY.md](SECURITY.md) and [docs/security.md](docs/security.md).
 - **The npm package is a launcher shim, not a second implementation.** It is 6 files,
-  about 75.3 KiB unpacked (28,797 bytes as a tarball), and it does one thing: spawn the
+  about 76.3 KiB unpacked (29,165 bytes as a tarball), and it does one thing: spawn the
   Python CLI. If the Python package is not installed, the launcher propagates Python's
   `ModuleNotFoundError`, which exits `1`;
   `npx -p axiomize-quantum-skills-2.0 axiomize-quantum` exits `127` only when no Python

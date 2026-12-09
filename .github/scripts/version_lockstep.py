@@ -25,6 +25,7 @@ import argparse
 import json
 import re
 import sys
+from datetime import date
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -163,6 +164,26 @@ def assert_lockstep() -> dict[str, str]:
     if len(distinct) != 1:
         detail = "\n".join(f"  {name:14s} {value}" for name, value in versions.items())
         raise VersionDrift(f"version sources disagree:\n{detail}")
+    changelog_date = re.search(
+        r"^## \[[^\]]+\] - (\d{4}-\d{2}-\d{2})",
+        _read(ROOT / "CHANGELOG.md"),
+        re.MULTILINE,
+    )
+    if changelog_date:
+        release_date = changelog_date.group(1)
+        codemeta = json.loads(_read(ROOT / "codemeta.json"))
+        citation_date = re.search(
+            r'^date-released:\s*"?(\d{4}-\d{2}-\d{2})"?', _read(ROOT / "CITATION.cff"), re.MULTILINE
+        )
+        if codemeta.get("datePublished") != release_date or (
+            citation_date is None or citation_date.group(1) != release_date
+        ):
+            raise VersionDrift(
+                f"release dates disagree with CHANGELOG.md ({release_date}): "
+                f"codemeta.json datePublished={codemeta.get('datePublished')!r}, "
+                f"CITATION.cff date-released="
+                f"{citation_date.group(1) if citation_date else None!r}"
+            )
     return versions
 
 
@@ -246,6 +267,7 @@ def write_all(version: str) -> list[Path]:
     codemeta = json.loads(codemeta_text)
     if codemeta.get("version") != version:
         codemeta["version"] = version
+        codemeta["datePublished"] = date.today().isoformat()
         codemeta_path.write_text(json.dumps(codemeta, indent=2) + "\n", encoding="utf-8")
         changed.append(codemeta_path)
 
@@ -261,6 +283,15 @@ def write_all(version: str) -> list[Path]:
         )
         if count != 1:
             raise VersionDrift("could not rewrite CITATION.cff version key")
+        citation_text, count = re.subn(
+            r'^date-released:[^\S\n]*"?[^\s"\n]+"?',
+            f'date-released: "{date.today().isoformat()}"',
+            citation_text,
+            count=1,
+            flags=re.MULTILINE,
+        )
+        if count != 1:
+            raise VersionDrift("could not rewrite CITATION.cff date-released key")
         citation_path.write_text(citation_text, encoding="utf-8")
         changed.append(citation_path)
 

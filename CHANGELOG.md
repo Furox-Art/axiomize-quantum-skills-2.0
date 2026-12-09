@@ -177,16 +177,15 @@ Two consequences worth stating plainly:
   by its date and by the tag on the GitHub Releases page for this repository.
 - The npm package `axiomize-quantum-skills-2.0` is published at `2.0.0`. That number is not
   part of this lineage and does not correspond to any release here. (Superseded: #25 pinned
-  `package.json` to `1.2.0` and CI now enforces the lockstep, so the next npm release
-  carries the current version. The registry still serves `2.0.0` until that publish
-  happens.)
+  `package.json` to the lockstep version and npm releases since carry it; the `latest`
+  dist-tag is `1.2.8`, while the registry still holds the superseded `2.0.0` publish.)
 
 `python .github/scripts/check_release_contract.py` enforces the version lockstep across
 `pyproject.toml`, `src/axiomize/__init__.py`, `.github/pypi-release-trigger`, `README.md` and
 the first `## [x.y.z]` heading in this file. That is why the first release heading must
 always be the current version.
 
-## Unreleased
+## Unreleased notes (pre-1.2.2)
 
 ### Fixed (supply chain)
 
@@ -324,7 +323,7 @@ always be the current version.
 - `docs/publishing-checklist.md` gains a **Supply chain** section: the two attestation
   predicate types, a field-by-field table of the SLSA v1 statement as read from the live
   registry, digest verification commands, and an explicit statement that token-mode
-  publishes carry no attestation while trusted-publishing ones do.## Unreleased
+  publishes carry no attestation while trusted-publishing ones do.
 
 ### Fixed
 

@@ -19,5 +19,5 @@ Quantum reasoning skill folder (`skills/quantum-reasoning/`):
 Supporting material:
 
 - `src/axiomize/reasoning/benchmark/` — evaluator, seed cases, JSON schemas, submission validator
-- `skills/axiomize/tools/` — `check_skill.py`, `validate.py`, `fit.py`, `parallel_sweep.py`, `benchmark_runner.py`
+- `skills/axiomize/tools/` - `check_skill.py`, `validate.py`, `fit.py`, `parallel_sweep.py`, `benchmark_runner.py`, `csv_check.py`, `index_reports.py`, `report_to_latex.py`
 - `pyproject.toml` — both skill folders are force-included in the built wheel

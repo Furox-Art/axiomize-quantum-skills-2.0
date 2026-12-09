@@ -113,7 +113,7 @@ Fit each plausible candidate rather than fitting only the favorite model. Use ap
 
 - NumPy / SciPy for numerical work;
 - statsmodels for statistical models;
-- scikit-learn when its model family is appropriate;
+- scikit-learn when available and its model family is appropriate;
 - SymPy for symbolic checks;
 - cvxpy / CasADi for optimization;
 - NetworkX for graph models;

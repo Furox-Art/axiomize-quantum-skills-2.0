@@ -198,7 +198,7 @@ so a new caller cannot bypass it:
 - `import_run(bundle, dest, *, run_root=None)` accepts **only** `.zip`
   bundles. `shutil.unpack_archive` dispatches on the file suffix, and its
   tar/tar.gz path calls `tarfile.extractall` without a member filter, which
-  writes outside the destination on Python 3.10-3.13. Every member is also
+  can write outside the destination on affected Python versions. Every member is also
   resolved and confirmed to stay inside the destination before anything is
   written, so a rejected bundle leaves no partial output.
 
