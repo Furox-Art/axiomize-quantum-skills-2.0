@@ -51,7 +51,7 @@ current package line is 1.2.8. Quote that commit if you quote the `12/12` result
 ## Supply chain
 
 Both registries are configured for **OIDC trusted publishing**, not a long-lived token,
-and the 1.2.5 release is published by that attested workflow on both channels. That is
+and the 1.2.8 release (like 1.2.5 and 1.2.7) is published by that attested workflow on both channels. That is
 not retroactive: the npm 1.2.4 tarball carries two Sigstore bundles, but the PyPI 1.2.4
 upload was manual and has **no** PEP 740 attestation. PyPI 1.2.3 does have one.
 
@@ -168,8 +168,8 @@ has an attestation on it.
 
 | Channel | Attestation | Predicate | Verifies build provenance? |
 |---|---|---|---|
-| npm | yes, 2 bundles (1.2.3, 1.2.4) | npm publish + SLSA v1 | **yes** — names workflow, repo and commit |
-| PyPI | yes, per file for 1.2.3 and 1.2.5+; no for 1.2.4 | PEP 740 publish | partially — names workflow and environment, not the commit |
+| npm | yes, 2 bundles per release (1.2.3–1.2.5, 1.2.7, 1.2.8) | npm publish + SLSA v1 | **yes** — names workflow, repo and commit |
+| PyPI | yes, per file for 1.2.3, 1.2.5, 1.2.7 and 1.2.8; no for 1.2.4 | PEP 740 publish | partially — names workflow and environment, not the commit |
 
 Neither channel is the weaker one in the way a digest-only channel would be, but they are
 not equally detailed. If you need the resolved commit, npm's SLSA statement is the one
@@ -212,7 +212,7 @@ The workflow's `use_token_fallback` input publishes with `NPM_TOKEN` and **witho
 `--provenance`, because a Sigstore attestation is signed from the OIDC identity and a token
 has none. If you are reading this page to decide whether a given tarball is attested, check
 the endpoint above rather than assuming: `2.0.0` returns HTTP 404 (no attestation),
-`1.2.0`, `1.2.3` and `1.2.4` each return two.
+`1.2.3`, `1.2.4`, `1.2.5`, `1.2.7` and `1.2.8` each return two.
 
 ## Where to submit
 
@@ -250,6 +250,9 @@ These would be untrue, so leave them out:
 ## Keeping this honest
 
 When you update the version, update this file's identity table, `docs/index.md`,
-`README.md` and `docs/benchmark-results.md` in the same commit. `check_release_contract.py`
-in CI enforces the version lockstep across `pyproject.toml`, `src/axiomize/__init__.py`,
-`.github/pypi-release-trigger`, `README.md` and `CHANGELOG.md`.
+`README.md` and `docs/benchmark-results.md` in the same commit. `version_lockstep.py`
+enforces agreement across seven sources (`pyproject.toml`, `src/axiomize/__init__.py`,
+`package.json`, `CHANGELOG.md`, the PyPI release trigger, `codemeta.json` and
+`CITATION.cff`, including their release dates), and `check_release_contract.py`
+additionally checks the README current-line and currency claims against the same
+version.
