@@ -182,7 +182,7 @@ def test_bayesian_configuration_errors():
                 "observations": [1.0, 2.0], "mean_expression": "mu", "sigma": "missing",
             }},
         ))
-    with pytest.raises(ValueError, match="draws must be in"):
+    with pytest.raises(ValueError, match="bayesian draws must be between"):
         _call(module._infer_bayesian, _bayes_model(
             parameters=[_normal_param()],
             metadata={"bayesian": {
