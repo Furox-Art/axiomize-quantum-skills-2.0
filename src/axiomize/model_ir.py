@@ -17,6 +17,8 @@ from axiomize.limits import (
     MAX_MODEL_EQUATIONS,
     MAX_MODEL_PARAMETERS,
     MAX_MODEL_VARIABLES,
+    MAX_RESULT_CELLS,
+    bounded_int,
 )
 from axiomize.safe_expression import validate_identifier
 
@@ -252,7 +254,8 @@ class SolverSpec:
         atol = _finite(payload.get("atol", 1e-9), name="solver.atol")
         if rtol <= 0 or atol <= 0:
             raise ValueError("solver rtol and atol must be positive")
-        max_steps = None if payload.get("max_steps") is None else int(payload["max_steps"])
+        max_steps = None if payload.get("max_steps") is None else bounded_int(
+            payload["max_steps"], name="solver.max_steps", minimum=0, maximum=MAX_RESULT_CELLS)
         if max_steps is not None and max_steps <= 0:
             raise ValueError("solver.max_steps must be positive")
         fallbacks = payload.get("fallbacks", [])

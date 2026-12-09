@@ -18,6 +18,7 @@ from axiomize.general_engine import (
     local_stability,
     simulate_model,
 )
+from axiomize.limits import MAX_ARRAY_ITEMS, bounded_int
 from axiomize.model_ir import ModelFamily, ModelIR
 
 
@@ -38,6 +39,7 @@ def stopping_decision(
     successive changes indicate convergence. No criterion is invented when the
     caller has not supplied enough information.
     """
+    patience = bounded_int(patience, name="patience", minimum=0, maximum=MAX_ARRAY_ITEMS)
     if patience < 1:
         raise ValueError("patience must be at least 1")
     if relative_tolerance < 0 or absolute_tolerance < 0:

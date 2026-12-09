@@ -24,6 +24,7 @@ from axiomize.model_ir import (
     ProvenanceEvent,
 )
 
+from axiomize.limits import bounded_int
 from axiomize.safe_expression import sympy_expression, validate_expression
 
 __all__ = [
@@ -940,6 +941,8 @@ def rank_experiment_times(model: ModelIR, *, parameter: str, candidate_times: li
 
 def provenance_snapshot(model: ModelIR, *, seed: int | None = None,
                         data_hash: str | None = None) -> dict[str, Any]:
+    validated_seed = None if seed is None else bounded_int(
+        seed, name="seed", minimum=0, maximum=2**63 - 1)
     import scipy
     import sympy
 
@@ -957,7 +960,7 @@ def provenance_snapshot(model: ModelIR, *, seed: int | None = None,
     return {
         "schema_version": model.schema_version, "model_name": model.name,
         "model_family": model.family.value, "solver": select_solver(model),
-        "tool_versions": versions, "seed": seed, "data_hash": data_hash,
+        "tool_versions": versions, "seed": validated_seed, "data_hash": data_hash,
         "assumptions": list(model.assumptions),
     }
 

@@ -23,6 +23,7 @@ from axiomize.limits import (
     MAX_OPTIMIZER_ITERATIONS,
     MAX_POINTS,
     MAX_SAMPLES,
+    MAX_RESULT_CELLS,
     bounded_int,
     enforce_result_cells,
 )
@@ -117,9 +118,13 @@ def _advanced_preflight(model: ModelIR, *, points: int) -> None:
                             discovered.update((str(edge.get("source")), str(edge.get("target"))))
                         elif isinstance(edge, (list, tuple)) and len(edge) >= 2:
                             discovered.update((str(edge[0]), str(edge[1])))
-                    n_nodes = len(discovered) if discovered else int(cfg.get("n_nodes", 1))
+                    n_nodes = len(discovered) if discovered else bounded_int(
+                        cfg.get("n_nodes", 1), name="network.n_nodes", minimum=0,
+                        maximum=MAX_RESULT_CELLS)
                 else:
-                    n_nodes = int(cfg.get("n_nodes", 1))
+                    n_nodes = bounded_int(
+                        cfg.get("n_nodes", 1), name="network.n_nodes", minimum=0,
+                        maximum=MAX_RESULT_CELLS)
             else:
                 raise ValueError("network.nodes must be an array")
             if n_nodes < 1 or n_nodes > MAX_DENSE_NETWORK_NODES:
@@ -187,7 +192,9 @@ def _advanced_preflight(model: ModelIR, *, points: int) -> None:
             max_events = 1_000_000
         elif isinstance(cfg, dict):
             events = cfg.get("events", [])
-            max_events = int(cfg.get("max_events", 1_000_000))
+            max_events = bounded_int(cfg.get("max_events", 1_000_000),
+                                     name="discrete_event.max_events", minimum=0,
+                                     maximum=MAX_RESULT_CELLS)
         else:
             events = []
             max_events = 0

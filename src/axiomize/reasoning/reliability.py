@@ -21,11 +21,15 @@ from __future__ import annotations
 
 import argparse
 import json
+import math
+import numbers
 from dataclasses import asdict, dataclass
 from pathlib import Path
 from typing import Sequence
 
 import numpy as np
+
+from axiomize.limits import MAX_ARRAY_ITEMS, bounded_int
 
 from axiomize.reasoning.ablation import (
     _DIFFICULTY,
@@ -70,6 +74,50 @@ class ReliabilityBin:
     mean_score: float | None
     accuracy: float | None
 
+    def __post_init__(self) -> None:
+        if isinstance(self.count, bool) or not isinstance(self.count, int) or self.count < 0:
+            raise ValueError("ReliabilityBin count must be a non-negative integer")
+        if self.count == 0:
+            if self.mean_score is not None or self.accuracy is not None:
+                raise ValueError(
+                    "ReliabilityBin empty bins must have mean_score and accuracy None")
+        elif self.mean_score is None or self.accuracy is None:
+            raise ValueError(
+                "ReliabilityBin non-empty bins require mean_score and accuracy")
+        for field_name, value in (("mean_score", self.mean_score), ("accuracy", self.accuracy)):
+            if value is not None and (
+                isinstance(value, bool) or not math.isfinite(value) or not 0.0 <= value <= 1.0
+            ):
+                raise ValueError(f"ReliabilityBin {field_name} must be finite and in [0, 1]")
+        if not (
+            math.isfinite(self.lower) and math.isfinite(self.upper)
+            and 0.0 <= self.lower < self.upper <= 1.0
+        ):
+            raise ValueError("ReliabilityBin bounds must satisfy 0 <= lower < upper <= 1")
+
+
+def _validate_score_outcome_pairs(
+    scores: Sequence[float],
+    outcomes: Sequence[bool],
+    *,
+    empty_message: str,
+) -> None:
+    if len(scores) != len(outcomes):
+        raise ValueError("scores and outcomes must have the same length")
+    if not scores:
+        raise ValueError(empty_message)
+    for value in scores:
+        if (
+            isinstance(value, bool)
+            or not isinstance(value, numbers.Real)
+            or not math.isfinite(value)
+            or not 0.0 <= value <= 1.0
+        ):
+            raise ValueError(f"scores must be in [0, 1], got {value!r}")
+    for outcome in outcomes:
+        if not isinstance(outcome, bool):
+            raise TypeError(f"outcomes must be bool, got {type(outcome).__name__}")
+
 
 def reliability_bins(
     scores: Sequence[float],
@@ -82,18 +130,9 @@ def reliability_bins(
     outside [0, 1] (NaN/inf included), non-bool outcomes, or ``n_bins < 1``
     all raise instead of producing a silently misleading diagram.
     """
-    if n_bins < 1:
-        raise ValueError("n_bins must be at least 1")
-    if len(scores) != len(outcomes):
-        raise ValueError("scores and outcomes must have the same length")
-    if not scores:
-        raise ValueError("reliability needs at least one (score, outcome) pair")
-    for value in scores:
-        if not 0.0 <= value <= 1.0:
-            raise ValueError(f"scores must be in [0, 1], got {value!r}")
-    for outcome in outcomes:
-        if not isinstance(outcome, bool):
-            raise TypeError(f"outcomes must be bool, got {type(outcome).__name__}")
+    n_bins = bounded_int(n_bins, name="n_bins", minimum=1, maximum=MAX_ARRAY_ITEMS)
+    _validate_score_outcome_pairs(
+        scores, outcomes, empty_message="reliability needs at least one (score, outcome) pair")
     totals = [0] * n_bins
     score_sums = [0.0] * n_bins
     correct_sums = [0] * n_bins
@@ -141,10 +180,8 @@ def maximum_calibration_error(bins: Sequence[ReliabilityBin]) -> float:
 
 def brier_score(scores: Sequence[float], outcomes: Sequence[bool]) -> float:
     """Mean squared error between confidence and the 0/1 outcome."""
-    if len(scores) != len(outcomes):
-        raise ValueError("scores and outcomes must have the same length")
-    if not scores:
-        raise ValueError("Brier score needs at least one (score, outcome) pair")
+    _validate_score_outcome_pairs(
+        scores, outcomes, empty_message="Brier score needs at least one (score, outcome) pair")
     return sum((value - float(outcome)) ** 2 for value, outcome in zip(scores, outcomes)) / len(
         scores
     )

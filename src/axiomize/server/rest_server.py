@@ -59,7 +59,7 @@ from pathlib import Path
 from typing import Any
 from urllib.parse import unquote, urlparse
 
-from axiomize.limits import MAX_JSON_BYTES
+from axiomize.limits import MAX_JSON_BYTES, bounded_int
 from axiomize.runs.state import RunState
 
 _MAX_CONCURRENT_REQUESTS = 32
@@ -429,12 +429,9 @@ def start_server(
             raise ValueError("non-loopback REST binding requires allow_remote=True")
         if not isinstance(auth_token, str) or len(auth_token) < 16:
             raise ValueError("remote REST binding requires an auth token of at least 16 characters")
-    port = int(port)
-    if port < 0 or port > 65535:
-        raise ValueError("port must be between 0 and 65535")
-    max_concurrent_requests = int(max_concurrent_requests)
-    if max_concurrent_requests < 1 or max_concurrent_requests > 256:
-        raise ValueError("max_concurrent_requests must be between 1 and 256")
+    port = bounded_int(port, name="port", minimum=0, maximum=65535)
+    max_concurrent_requests = bounded_int(
+        max_concurrent_requests, name="max_concurrent_requests", minimum=1, maximum=256)
     try:
         connection_timeout_s = float(connection_timeout_s)
     except (TypeError, ValueError, OverflowError) as exc:

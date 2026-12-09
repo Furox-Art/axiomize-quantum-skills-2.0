@@ -13,6 +13,7 @@ from typing import Any, Callable
 
 import numpy as np
 
+from axiomize.limits import MAX_RESULT_CELLS, bounded_int
 from axiomize.model_ir import ModelFamily, ModelIR
 
 _SimulateOnce = Callable[..., dict[str, Any]]
@@ -116,7 +117,8 @@ def _pde_study(
     cfg = model.metadata.get("pde", {})
     if not isinstance(cfg, dict):
         raise ValueError("metadata.pde must be an object")
-    base_grid = int(cfg.get("grid_points", 32))
+    base_grid = bounded_int(cfg.get("grid_points", 32), name="pde.grid_points",
+                            minimum=0, maximum=MAX_RESULT_CELLS)
     if base_grid < 5:
         raise ValueError("pde.grid_points must be at least 5 for refinement")
     levels: list[int] = []
