@@ -60,7 +60,8 @@ at commit `9c2990c`; that verification is a historical record, not a claim about
 
 `pip install axiomize-quantum-skills-2.0`. Python 3.11+. PyYAML, NumPy, SciPy, SymPy,
 NetworkX, statsmodels, Matplotlib, Control, CVXPY, CasADi and z3-solver come along
-automatically.
+automatically. The npm launcher additionally needs Node 18 or newer
+(`package.json` `engines`) when used via npm or `npx`.
 
 ### 1. See what is actually installed
 
@@ -269,6 +270,8 @@ result is claimed.
   old syntactically invalid one. It is **not** the `latest` dist-tag any more, so a plain
   `npm install axiomize-quantum-skills-2.0` resolves to the current release. If you have pinned or
   installed `2.0.0`, upgrade.
+- GitHub Releases are signed as well: `sign-release.yml` attaches a cosign
+  keyless signature bundle (`.sigstore`) to the release source archive.
 
 ## Documentation
 
@@ -277,14 +280,15 @@ The published site carries 20 pages; the `mkdocs.yml` nav is the source of truth
 | Group | Pages |
 |---|---|
 | Home | [index](docs/index.md) |
-| Workflow | [workflow](docs/index.md) · [adaptive](skills/axiomize/adaptive-workflow.md) · [rigor](skills/axiomize/rigor.md) · [archetypes](skills/axiomize/archetypes.md) |
-| Guides | [tutorial](docs/tutorial.md) · [worked examples](docs/worked-examples.md) · [example gallery](docs/example-gallery.md) · [integrations](docs/integrations.md) · [portable export](docs/portable-export.md) |
+| Workflow | [The workflow](skills/axiomize/SKILL.md) · [adaptive](skills/axiomize/adaptive-workflow.md) · [rigor](skills/axiomize/rigor.md) · [archetypes](skills/axiomize/archetypes.md) |
+| Guides | [tutorial](docs/tutorial.md) · [worked examples](examples/) · [example gallery](docs/example-gallery.md) · [worked example notes](docs/worked-examples.md) · [integrations](docs/integrations.md) · [portable export](docs/portable-export.md) |
 | Reference | [benchmark results](docs/benchmark-results.md) |
 | Security | [overview](docs/security.md) · [versioning](docs/security-versioning.md) · [CI contract](docs/security-ci-contract.md) · [release checklist](docs/security-release-checklist.md) · [maintenance](docs/security-maintenance.md) · [non-goals](docs/security-non-goals.md) · [1.11.2 audit](docs/security-audit-1.11.2.md) |
 | Publishing | [publishing checklist](docs/publishing-checklist.md) |
 
 The workflow, rigor and archetypes pages are staged into `docs/` from `skills/axiomize/` at
 build time; their repository paths are `skills/axiomize/{SKILL,adaptive-workflow,rigor,archetypes}.md`.
+`examples.md` in the site nav is likewise staged from the worked examples in `examples/`.
 
 ## Related projects
 
