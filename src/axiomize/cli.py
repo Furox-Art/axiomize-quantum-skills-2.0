@@ -33,9 +33,16 @@ def _load_object(path: str | None) -> dict[str, Any]:
     if not path:
         return {}
     source = Path(path)
-    if source.stat().st_size > MAX_RUN_JSON_BYTES:
+    # Bounded read first: stat-first checks are bypassed by special files
+    # such as /dev/zero (reported size 0) and by symlink swaps.
+    with source.open("rb") as handle:
+        raw = handle.read(MAX_RUN_JSON_BYTES + 1)
+    if len(raw) > MAX_RUN_JSON_BYTES:
         raise ValueError(f"{path} exceeds hard JSON input limit of {MAX_RUN_JSON_BYTES} bytes")
-    payload = json.loads(source.read_text(encoding="utf-8"))
+    try:
+        payload = json.loads(raw.decode("utf-8"))
+    except RecursionError as exc:
+        raise ValueError(f"{path}: invalid JSON: nesting too deep") from exc
     if not isinstance(payload, dict):
         raise ValueError(f"{path} must contain a JSON object")
     return payload

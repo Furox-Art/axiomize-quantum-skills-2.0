@@ -136,9 +136,23 @@ against every `.github/scripts/*.py`; if you touch those scripts, run it:
 python -m pytest tests/test_ci_distribution_name_guard.py -q
 ```
 
+## Release checklist
+
+Before tagging a release, run the gates CI enforces (see
+`.github/workflows/ci.yml`): the version lockstep guard
+(`python .github/scripts/version_lockstep.py`), the release/security
+contract checks, ruff, the mypy ratchet, the full pytest suite, and the npm
+contract tests. Bump every version surface in one commit with
+`python .github/scripts/version_lockstep.py --bump X.Y.Z` (it rewrites
+`pyproject.toml`, `src/axiomize/__init__.py`, `package.json`,
+`package-lock.json`, the CHANGELOG heading, the PyPI release trigger,
+`codemeta.json` and `CITATION.cff`), then follow the maintainer checklist in
+`docs/documentation.md`.
+
 ## Style
 
-- Markdown for docs; Python 3.9+ stdlib + numpy/scipy only.
+- Markdown for docs; Python 3.11+ with the runtime dependencies declared in
+  `pyproject.toml` (numpy/scipy among them).
 - No comments in code unless explaining a non-obvious formula's origin.
 - English for repo content.
 

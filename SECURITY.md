@@ -8,6 +8,7 @@ protected branches and released as patch versions when they affect distributed c
 | Version | Supported |
 |---|---|
 | 1.2.x | yes |
+| 2.0.0 (npm) | no |
 | < 1.2 | no |
 
 A fix affecting distributed runtime behavior ships as a patch version built and tested from
@@ -227,12 +228,14 @@ unknown environment is reported rather than assumed clean.
 
 > **Open action for the `pyproject.toml` owner.** The policy is the runtime
 > backstop; the declaration itself is still the primary control. As of `main`
-> at `bddc37b` both declarations are still open, so neither is optional:
+> at `bddc37b` one declaration is still open:
 > 1. Remove `gradio>=4.0` from the `playground` extra in `pyproject.toml`. If
 >    the playground must stay installable, move it to a separate distribution so
 >    Gradio can never enter the runtime graph.
-> 2. Raise the `pytest>=8.0` floor to `pytest>=9.0.3` in
->    `requirements-test.txt` to match `RUNTIME_MINIMUMS`.
+>
+> Item 2 from the original note — raising the `pytest>=8.0` floor to
+> `pytest>=9.0.3` in `requirements-test.txt` to match `RUNTIME_MINIMUMS` —
+> is done: the floor now reads `pytest>=9.0.3` there and in the `dev` extra.
 
 ## Reporting something that is not a vulnerability
 

@@ -13,6 +13,7 @@ from axiomize.reasoning.branch_controller import (
     normalized_entropy,
     recommended_width,
 )
+from axiomize.limits import MAX_RUN_JSON_BYTES
 from axiomize.workflow.reasoning_adapter import ModelCandidate, select_model
 
 
@@ -35,7 +36,15 @@ def _cmd_score(args: argparse.Namespace) -> int:
 
 
 def _cmd_select(args: argparse.Namespace) -> int:
-    payload = json.loads(args.candidates.read_text(encoding="utf-8"))
+    with args.candidates.open("rb") as handle:
+        raw = handle.read(MAX_RUN_JSON_BYTES + 1)
+    if len(raw) > MAX_RUN_JSON_BYTES:
+        raise ValueError(
+            f"candidates file exceeds hard JSON input limit of {MAX_RUN_JSON_BYTES} bytes")
+    try:
+        payload = json.loads(raw.decode("utf-8"))
+    except RecursionError as exc:
+        raise ValueError("invalid candidates JSON: nesting too deep") from exc
     candidates = [ModelCandidate(**item) for item in payload["candidates"]]
     can_select, reason, leader_id, ranking = select_model(candidates)
     print(json.dumps({"can_select": can_select, "reason": reason, "leader": leader_id, "ranking": ranking}, indent=2))

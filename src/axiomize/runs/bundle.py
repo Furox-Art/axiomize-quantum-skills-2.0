@@ -131,5 +131,21 @@ def import_run(
     dest = _confine_dest(dest_dir, run_root)
     inspect_bundle_members(bundle)
     dest.mkdir(parents=True, exist_ok=True)
-    shutil.unpack_archive(str(bundle), str(dest))
+    # Extract member-by-member against the REAL destination: inspect anchors
+    # at a fictional path, so a pre-existing symlink inside dest (e.g.
+    # dest/sub -> /elsewhere) would otherwise let unpack_archive write
+    # through it outside dest. Resolving each target against the real
+    # dest root catches symlink components that already exist.
+    dest_root = dest.resolve()
+    with zipfile.ZipFile(bundle) as archive:
+        for info in archive.infolist():
+            if info.is_dir():
+                continue
+            target = dest / info.filename
+            if not target.resolve().is_relative_to(dest_root):
+                raise ValueError(
+                    f"bundle member {info.filename!r} escapes the extraction directory")
+            target.parent.mkdir(parents=True, exist_ok=True)
+            with archive.open(info) as source, target.open("wb") as out:
+                shutil.copyfileobj(source, out, length=65536)
     return dest

@@ -33,16 +33,30 @@ OPTIONAL_TELEMETRY_FIELDS = {
 }
 
 
+_MAX_JSONL_LINE_BYTES = 16 * 1024 * 1024
+_MAX_JSONL_ROWS = 1_000_000
+
+
 def read_jsonl(path: Path) -> list[dict[str, Any]]:
     rows: list[dict[str, Any]] = []
-    with path.open("r", encoding="utf-8") as handle:
-        for line_number, raw in enumerate(handle, start=1):
+    with path.open("rb") as handle:
+        line_number = 0
+        while True:
+            raw = handle.readline(_MAX_JSONL_LINE_BYTES + 1)
+            if not raw:
+                break
+            line_number += 1
+            if len(raw) > _MAX_JSONL_LINE_BYTES:
+                raise ValueError(
+                    f"{path}:{line_number}: line exceeds {_MAX_JSONL_LINE_BYTES} bytes")
             line = raw.strip()
             if not line:
                 continue
+            if len(rows) >= _MAX_JSONL_ROWS:
+                raise ValueError(f"{path}: exceeds {_MAX_JSONL_ROWS} rows")
             try:
                 value = json.loads(line)
-            except json.JSONDecodeError as exc:
+            except (json.JSONDecodeError, ValueError, RecursionError) as exc:
                 raise ValueError(f"{path}:{line_number}: invalid JSON: {exc}") from exc
             if not isinstance(value, dict):
                 raise ValueError(f"{path}:{line_number}: row must be a JSON object")

@@ -27,15 +27,18 @@ RUN_FORMAT_VERSION = 1
 
 
 def _read_json_bounded(path: Path, *, maximum: int = MAX_RUN_JSON_BYTES) -> dict[str, Any]:
+    # Read at most maximum+1 bytes first: a stat-first check is bypassed by
+    # special files (e.g. /dev/zero reports size 0) and symlink swaps.
     try:
-        size = path.stat().st_size
+        with path.open("rb") as handle:
+            raw = handle.read(maximum + 1)
     except OSError as exc:
         raise ValueError(f"cannot read run-state file {path.name!r}: {exc}") from exc
-    if size < 0 or size > maximum:
+    if len(raw) > maximum:
         raise ValueError(f"{path.name} exceeds hard size limit of {maximum} bytes")
     try:
-        payload = json.loads(path.read_text(encoding="utf-8"))
-    except (OSError, UnicodeError, json.JSONDecodeError) as exc:
+        payload = json.loads(raw.decode("utf-8"))
+    except (UnicodeError, json.JSONDecodeError, RecursionError) as exc:
         raise ValueError(f"invalid run-state JSON in {path.name!r}: {exc}") from exc
     if not isinstance(payload, dict):
         raise ValueError(f"{path.name} must contain a JSON object")

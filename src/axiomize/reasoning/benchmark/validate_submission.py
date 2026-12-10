@@ -14,10 +14,21 @@ COND_FIELDS = {"instruction_config", "sampling", "tool_availability", "context_l
 META_FIELDS = {"provider", "model", "run_date", "skill_version", "repetitions_per_case", "baseline", "skill", "failures_recorded"}
 
 
+_MAX_JSON_BYTES = 64 * 1024 * 1024
+
+
+def _read_bounded_text(path: Path) -> str:
+    with path.open("rb") as handle:
+        raw = handle.read(_MAX_JSON_BYTES + 1)
+    if len(raw) > _MAX_JSON_BYTES:
+        raise ValueError(f"{path}: exceeds {_MAX_JSON_BYTES} bytes")
+    return raw.decode("utf-8")
+
+
 def load_json(path: Path):
     try:
-        return json.loads(path.read_text(encoding="utf-8"))
-    except (OSError, json.JSONDecodeError) as exc:
+        return json.loads(_read_bounded_text(path))
+    except (OSError, UnicodeError, json.JSONDecodeError, RecursionError) as exc:
         raise ValueError(f"{path}: invalid JSON: {exc}") from exc
 
 
@@ -91,7 +102,7 @@ def validate_bundle(bundle: Path) -> None:
     submitted = load_json(bundle / "comparison.json")
     if submitted != expected:
         raise ValueError(f"{bundle}: comparison.json does not match evaluator recomputation")
-    if not (bundle / "README.md").read_text(encoding="utf-8").strip():
+    if not _read_bounded_text(bundle / "README.md").strip():
         raise ValueError(f"{bundle}: README.md must not be empty")
 
 

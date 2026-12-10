@@ -7,7 +7,7 @@ remains actionable is pinned below:
 * **H2/H3** — REST auth is enforced by explicit raises, never ``assert``
   (which ``python -O`` strips), and the MCP tool surface is explicit table
   data, so a server cannot start with zero tools.
-* **M5** — ``version_lockstep.py`` guards all seven version sources,
+* **M5** - ``version_lockstep.py`` guards all eight version sources,
   including ``codemeta.json`` and ``CITATION.cff``, and the npm publish
   workflow runs it before any upload.
 * **M8** — the counts the README/docs assert are pinned against the code.
@@ -94,11 +94,11 @@ def _lockstep_module():
     return module
 
 
-def test_version_lockstep_covers_all_seven_sources() -> None:
+def test_version_lockstep_covers_all_eight_sources() -> None:
     module = _lockstep_module()
     versions = module.collect()
     assert set(versions) == {
-        "pyproject", "runtime", "package_json", "changelog",
+        "pyproject", "runtime", "package_json", "package_lock", "changelog",
         "pypi_trigger", "codemeta", "citation",
     }
     # The real repository must pass its own gate.

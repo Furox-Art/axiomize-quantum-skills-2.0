@@ -2,8 +2,9 @@
 """Single source of truth for the project version.
 
 Every artefact that advertises a version -- ``pyproject.toml``,
-``src/axiomize/__init__.py``, ``package.json``, ``CHANGELOG.md``, the PyPI
-release trigger file, ``codemeta.json`` and ``CITATION.cff`` -- must agree.
+``src/axiomize/__init__.py``, ``package.json``, ``package-lock.json``,
+``CHANGELOG.md``, the PyPI release trigger file, ``codemeta.json`` and
+``CITATION.cff`` -- must agree.
 This module is the one place that reads them all, and
 :mod:`check_release_contract` plus the npm contract test both call into it,
 so the rule cannot drift between the Python and Node gates.
@@ -37,6 +38,7 @@ SOURCES = (
     "pyproject",
     "runtime",
     "package_json",
+    "package_lock",
     "changelog",
     "pypi_trigger",
     "codemeta",
@@ -89,6 +91,26 @@ def _package_json_version(text: str) -> str:
     if not isinstance(version, str) or not version:
         raise VersionDrift("package.json has no string version")
     return version.strip()
+
+
+def _package_lock_version(text: str) -> str:
+    """Read the root version from package-lock.json (both advertised copies)."""
+    try:
+        payload = json.loads(text)
+    except json.JSONDecodeError as exc:
+        raise VersionDrift(f"package-lock.json is not valid JSON: {exc}") from exc
+    root_version = payload.get("version")
+    packages = payload.get("packages")
+    nested = packages.get("") if isinstance(packages, dict) else None
+    nested_version = nested.get("version") if isinstance(nested, dict) else None
+    if not isinstance(root_version, str) or not root_version:
+        raise VersionDrift("package-lock.json has no string version")
+    if nested_version is not None and nested_version != root_version:
+        raise VersionDrift(
+            "package-lock.json root and packages[''] versions disagree: "
+            f"{root_version!r} != {nested_version!r}"
+        )
+    return root_version.strip()
 
 
 def _changelog_version(text: str) -> str:
@@ -146,6 +168,7 @@ def collect() -> dict[str, str]:
         "pyproject": _pyproject_version(_read(ROOT / "pyproject.toml")),
         "runtime": _runtime_version(_read(ROOT / "src" / "axiomize" / "__init__.py")),
         "package_json": _package_json_version(_read(ROOT / "package.json")),
+        "package_lock": _package_lock_version(_read(ROOT / "package-lock.json")),
         "changelog": _changelog_version(_read(ROOT / "CHANGELOG.md")),
         "pypi_trigger": _trigger_version(_read(ROOT / TRIGGER_REL)),
         "codemeta": _codemeta_version(_read(ROOT / "codemeta.json")),
@@ -237,6 +260,21 @@ def write_all(version: str) -> list[Path]:
         pkg["version"] = version
         pkg_path.write_text(json.dumps(pkg, indent=2) + "\n", encoding="utf-8")
         changed.append(pkg_path)
+
+    lock_path = ROOT / "package-lock.json"
+    lock = json.loads(_read(lock_path))
+    lock_changed = False
+    if lock.get("version") != version:
+        lock["version"] = version
+        lock_changed = True
+    packages = lock.get("packages")
+    if isinstance(packages, dict) and isinstance(packages.get(""), dict):
+        if packages[""].get("version") != version:
+            packages[""]["version"] = version
+            lock_changed = True
+    if lock_changed:
+        lock_path.write_text(json.dumps(lock, indent=2) + "\n", encoding="utf-8")
+        changed.append(lock_path)
 
     changelog_path = ROOT / "CHANGELOG.md"
     changelog = _read(changelog_path)

@@ -2,6 +2,17 @@
 
 All notable changes to Axiomize are documented here. Axiomize follows semantic versioning; release claims are tied to exact-wheel CI/release evidence.
 
+## Unreleased
+
+### Fixed
+
+- Run-state, CLI input, manifest, candidates and benchmark JSON/JSONL
+  reads are bounded by byte/row caps applied to the read itself (a
+  stat-first check was bypassable by special files such as `/dev/zero`).
+- Bundle import now extracts member-by-member against the real
+  destination, so a pre-existing symlink inside the destination cannot
+  redirect writes outside it.
+
 ## [1.2.8] - 2026-12-05
 
 ### Changed (metadata)
@@ -596,7 +607,7 @@ documentation fixes need a version bump even though no code changed.
 - No new runtime dependency, no changed default, no schema or protocol change.
   This is a patch release that carries documentation and CI corrections only.
 
-## [1.2.0] - 2026-09-30
+## 1.2.0 - 2026-09-30
 
 ### Added
 
@@ -621,7 +632,7 @@ documentation fixes need a version bump even though no code changed.
 
 - Metadata-only patch release: refreshed PyPI keywords, classifiers, and discovery metadata; no functional API changes.
 
-## [1.1.0] - 2026-09-27
+## 1.1.0 - 2026-09-27
 
 ### Changed
 
@@ -648,7 +659,7 @@ documentation fixes need a version bump even though no code changed.
 
 - CI action pins bumped (upload-artifact 7.0.1, download-artifact 8.0.1 via Dependabot)
 
-## [1.0.0] - 2026-09-19
+## 1.0.0 - 2026-09-19
 
 ### First independent release
 
@@ -956,3 +967,12 @@ First tagged release: multi-perspective modeling workflow, rigor ladder, standar
 [1.2.0]: https://github.com/Furox-Art/axiomize/releases/tag/v1.2.0
 [1.1.0]: https://github.com/Furox-Art/axiomize/releases/tag/v1.1.0
 [1.0.0]: https://github.com/Furox-Art/axiomize/releases/tag/v1.0.0
+[Unreleased]: https://github.com/Furox-Art/axiomize-quantum-skills-2.0/compare/v1.2.8...HEAD
+[1.2.8]: https://github.com/Furox-Art/axiomize-quantum-skills-2.0/compare/v1.2.7...v1.2.8
+[1.2.7]: https://github.com/Furox-Art/axiomize-quantum-skills-2.0/compare/v1.2.5...v1.2.7
+[1.2.5]: https://github.com/Furox-Art/axiomize-quantum-skills-2.0/compare/v1.2.4...v1.2.5
+[1.2.4]: https://github.com/Furox-Art/axiomize-quantum-skills-2.0/compare/v1.2.3...v1.2.4
+[1.2.3]: https://github.com/Furox-Art/axiomize-quantum-skills-2.0/compare/v1.2.2...v1.2.3
+[1.2.2]: https://github.com/Furox-Art/axiomize-quantum-skills-2.0/compare/v1.2.1...v1.2.2
+[1.2.1]: https://github.com/Furox-Art/axiomize-quantum-skills-2.0/compare/v1.2.0...v1.2.1
+[1.1.1]: https://github.com/Furox-Art/axiomize-quantum-skills-2.0/compare/v1.1.0...v1.1.1
