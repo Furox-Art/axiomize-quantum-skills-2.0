@@ -26,6 +26,7 @@ Callers that expose bundle import to a network transport should also pass
 from __future__ import annotations
 
 import shutil
+import tempfile
 import zipfile
 from pathlib import Path
 
@@ -131,21 +132,35 @@ def import_run(
     dest = _confine_dest(dest_dir, run_root)
     inspect_bundle_members(bundle)
     dest.mkdir(parents=True, exist_ok=True)
-    # Extract member-by-member against the REAL destination: inspect anchors
-    # at a fictional path, so a pre-existing symlink inside dest (e.g.
-    # dest/sub -> /elsewhere) would otherwise let unpack_archive write
-    # through it outside dest. Resolving each target against the real
-    # dest root catches symlink components that already exist.
     dest_root = dest.resolve()
+    # Pre-check against the REAL destination: a pre-existing symlink
+    # component inside dest (e.g. dest/sub -> /elsewhere) must reject here,
+    # because the merge below would otherwise follow it outside dest_root.
     with zipfile.ZipFile(bundle) as archive:
         for info in archive.infolist():
             if info.is_dir():
                 continue
-            target = dest / info.filename
-            if not target.resolve().is_relative_to(dest_root):
+            if not (dest / info.filename).resolve().is_relative_to(dest_root):
                 raise ValueError(
                     f"bundle member {info.filename!r} escapes the extraction directory")
-            target.parent.mkdir(parents=True, exist_ok=True)
-            with archive.open(info) as source, target.open("wb") as out:
-                shutil.copyfileobj(source, out, length=65536)
+    # Extract into a fresh staging directory first, then merge: a corrupt
+    # member (CRC/truncation) mid-copy then leaves the destination
+    # untouched, and no pre-existing symlink inside dest can redirect a
+    # write (inspect anchors at a fictional path, so member checks must
+    # run against the staging root the bytes actually land in).
+    with tempfile.TemporaryDirectory(
+            prefix=".bundle-staging-", dir=str(dest.parent)) as staging:
+        staging_root = Path(staging).resolve()
+        with zipfile.ZipFile(bundle) as archive:
+            for info in archive.infolist():
+                if info.is_dir():
+                    continue
+                target = staging_root / info.filename
+                if not target.resolve().is_relative_to(staging_root):
+                    raise ValueError(
+                        f"bundle member {info.filename!r} escapes the extraction directory")
+                target.parent.mkdir(parents=True, exist_ok=True)
+                with archive.open(info) as source, target.open("wb") as out:
+                    shutil.copyfileobj(source, out, length=65536)
+        shutil.copytree(staging_root, dest_root, dirs_exist_ok=True)
     return dest

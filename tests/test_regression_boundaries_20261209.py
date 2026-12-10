@@ -126,6 +126,24 @@ def test_deep_json_is_value_error_everywhere(tmp_path) -> None:
         validate_submission.load_json(submission)
 
 
+def test_bundle_import_leaves_dest_untouched_on_corrupt_member(tmp_path) -> None:
+    bundle = tmp_path / "bundle.zip"
+    with zipfile.ZipFile(bundle, "w", compression=zipfile.ZIP_STORED) as archive:
+        archive.writestr("first.txt", "a" * 4096)
+        archive.writestr("second.txt", "b" * 4096)
+    data = bytearray(bundle.read_bytes())
+    marker = data.find(b"b" * 64)
+    assert marker != -1
+    for i in range(marker, marker + 64):
+        data[i] ^= 0xFF
+    bundle.write_bytes(bytes(data))
+    dest = tmp_path / "dest"
+    with pytest.raises(Exception):
+        import_run(bundle, dest)
+    assert not (dest / "first.txt").exists()
+    assert not (dest / "second.txt").exists()
+
+
 def test_bundle_import_cannot_escape_through_preexisting_symlink(tmp_path) -> None:
     dest = tmp_path / "dest"
     outside = tmp_path / "outside"
