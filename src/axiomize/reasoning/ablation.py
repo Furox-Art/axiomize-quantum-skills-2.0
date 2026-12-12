@@ -258,8 +258,6 @@ def run_ablation(seed: int = 20260927, trials: int = 400) -> dict:
             for _ in range(trials):
                 signals = _episode_signals(rng, difficulty)
                 outcomes.append(fn(rng, signals))
-            shift_mask = [o for o, _ in zip(outcomes, range(trials))]  # placeholder, refined below
-            del shift_mask
             cell["policies"][name] = {
                 "accuracy": float(np.mean([o.correct for o in outcomes])),
                 "early_commit_rate": float(np.mean([o.early_commit for o in outcomes])),

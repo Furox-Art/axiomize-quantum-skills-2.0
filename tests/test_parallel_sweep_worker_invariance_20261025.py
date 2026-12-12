@@ -62,8 +62,8 @@ def test_cli_aggregate_does_not_move_with_worker_count(tmp_path: Path) -> None:
         [sys.executable, str(child)],
         capture_output=True,
         text=True,
-        check=True,
     )
+    assert completed.returncode == 0, f"child failed:\n{completed.stderr}\n{completed.stdout}"
     values = re.findall(r"observed = ([0-9.]+)", completed.stdout)
     assert len(values) == 2, completed.stdout
     assert values[0] == values[1], completed.stdout

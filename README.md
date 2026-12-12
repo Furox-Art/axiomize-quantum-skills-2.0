@@ -18,7 +18,9 @@ Download numbers live on the package pages themselves, where they are always cur
 **The npm 1.2.4 tarball carries Sigstore attestations, including a full SLSA v1 build
 provenance statement. The PyPI 1.2.4 upload was made manually and has no PEP 740
 attestation — do not describe that release as attested.** From 1.2.5 onward, artifacts on
-both registries are published by the attested release workflow (OIDC trusted publishing);
+both registries are published by the attested release workflow (OIDC trusted publishing; the
+sole exception is an explicitly requested manual npm token fallback, which publishes without
+provenance);
 availability differs by registry: npm carries 1.2.5, 1.2.6, 1.2.7 and 1.2.8, while PyPI jumped
 from 1.2.5 straight to 1.2.7 and now also serves 1.2.8, so 1.2.6 exists only on npm.
 The npm package is a **thin Node launcher shim**, not the engine: six files, about 76.3 KiB
@@ -60,7 +62,9 @@ at commit `9c2990c`; that verification is a historical record, not a claim about
 
 `pip install axiomize-quantum-skills-2.0`. Python 3.11+. PyYAML, NumPy, SciPy, SymPy,
 NetworkX, statsmodels, Matplotlib, Control, CVXPY, CasADi and z3-solver come along
-automatically. The npm launcher additionally needs Node 18 or newer
+automatically. Optional extras: `pip install "axiomize-quantum-skills-2.0[full]"` adds PyMC and
+JAX, `[playground]` adds Gradio and pandas, and `[dev]` adds pytest, ruff and mypy for
+contributors. The npm launcher additionally needs Node 18 or newer
 (`package.json` `engines`) when used via npm or `npx`.
 
 ### 1. See what is actually installed
@@ -83,7 +87,8 @@ leads with `"axiomize_version": "1.2.8"`.
 
 ### 2. Run the install-safe benchmark suite
 
-`axiomize benchmark` → `{"status": "PASS", "passed": 12, "total": 12}`.
+`axiomize benchmark` → `{"status": "PASS", "passed": 12, "total": 12}` (summarized; the full
+indent-2 JSON also carries the 12-entry `results` array).
 
 ### 3. Validate a model, and plot it
 
@@ -149,7 +154,7 @@ for each step.
 | Parallel execution | `axiomize-sweep` (`--job sweep` or `--job mc`) — the skill's subagent-dispatch pattern applied to parameter grids |
 | Reasoning | `axiomize-reason` — `score`, `select`, `width` |
 | MCP (stdio) | `axiomize mcp` — 34 tools; host config `{"command": "axiomize", "args": ["mcp"]}` |
-| REST (v1) | `axiomize serve` — loopback-only unless `--allow-remote` with a bearer token |
+| REST (v1) | `axiomize serve` — loopback-only unless `--allow-remote` with a bearer token; mutating routes always require a bearer token (one is generated and printed to stderr when you supply none) |
 
 All of them call the same core services, so validation behaviour never depends on the
 caller. [docs/integrations.md](docs/integrations.md) has every subcommand, MCP tool and

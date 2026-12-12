@@ -7,6 +7,7 @@ filesystem-facing run tools are confined beneath a caller-selected run root.
 from __future__ import annotations
 
 import json
+import logging
 import sys
 from pathlib import Path
 from typing import Any
@@ -17,6 +18,12 @@ from axiomize.runs.state import RunState
 
 SERVER_NAME = "axiomize"
 API_VERSION = "v1"
+
+logger = logging.getLogger(__name__)
+
+
+class _UnknownToolError(KeyError):
+    """Unknown tool name (distinct from a missing-argument KeyError)."""
 
 _NUMBER = {"type": "number"}
 _NUMBER_ARRAY = {"type": "array", "items": {"type": "number"}, "minItems": 2, "maxItems": 200000}
@@ -186,7 +193,7 @@ def _call_tool(name: str, arguments: dict[str, Any], *, run_root: str | Path = "
     if name in ("axiomize.inspect_run", "axiomize.reproduce"):
         run = RunState.load_under_root(run_root, str(arguments["run_dir"]))
         return {"input_hash": run.input_hash(), "results": run.results, "problem_definition": run.problem_definition}
-    raise KeyError(f"unknown tool: {name}")
+    raise _UnknownToolError(f"unknown tool: {name}")
 
 
 def list_tools() -> list[dict[str, Any]]:
@@ -203,6 +210,7 @@ def call_tool(name: str, arguments: dict[str, Any], *, run_root: str | Path = ".
     except (ValueError, OSError) as exc:
         return {"error": str(exc)}
     except Exception:
+        logger.exception("axiomize tool call failed (%s)", name)
         return {"error": "internal tool error"}
 
 
@@ -228,11 +236,14 @@ def handle_message(message: dict[str, Any], *, run_root: str | Path = ".") -> di
             return {"jsonrpc": "2.0", "id": msg_id, "error": {"code": -32602, "message": "arguments must be an object"}}
         try:
             result = _call_tool(params["name"], arguments, run_root=run_root)
-        except KeyError as exc:
+        except _UnknownToolError as exc:
             return {"jsonrpc": "2.0", "id": msg_id, "error": {"code": -32601, "message": str(exc)}}
+        except KeyError as exc:
+            return {"jsonrpc": "2.0", "id": msg_id, "error": {"code": -32602, "message": f"missing argument: {exc}"}}
         except (ValueError, OSError) as exc:
             return {"jsonrpc": "2.0", "id": msg_id, "error": {"code": -32602, "message": str(exc)}}
         except Exception:
+            logger.exception("axiomize tool call failed (%s)", params["name"])
             return {"jsonrpc": "2.0", "id": msg_id, "error": {"code": -32000, "message": "internal tool error"}}
         safe = json_safe(result)
         return {"jsonrpc": "2.0", "id": msg_id, "result": {

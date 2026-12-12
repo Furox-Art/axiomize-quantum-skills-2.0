@@ -42,7 +42,6 @@ function runAxiomizeQuantum(args) {
   const { command, args: prefix } = resolveEntryPoint();
   const child = spawn(command, [...prefix, ...args], {
     stdio: 'inherit',
-    cwd: __dirname,
   });
 
   child.on('error', (err) => {

@@ -570,8 +570,9 @@ def validate_model(model: ModelIR, *, result: dict[str, Any] | None = None) -> d
         for c in scientific_checks
     )
     failed_science = [c for c in scientific_checks if c["status"] == "FAIL"]
+    unverified = any(c["status"] == "UNVERIFIED" for c in checks)
     return {
-        "status": "FAIL" if hard_fail else "PASS",
+        "status": "FAIL" if hard_fail else ("UNVERIFIED" if unverified else "PASS"),
         "checks": checks,
         "scientific_constraints": scientific_checks,
         "repair_requires_approval": bool(failed_science),

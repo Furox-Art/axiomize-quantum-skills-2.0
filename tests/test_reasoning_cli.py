@@ -48,8 +48,7 @@ def test_score_weak_branch_cannot_collapse(capsys) -> None:
 
 
 def test_score_rejects_out_of_range_metric() -> None:
-    with pytest.raises(ValueError):
-        main(["score", "--evidence", "1.2", "--verification", "0.5"])
+    assert main(["score", "--evidence", "1.2", "--verification", "0.5"]) == 1
 
 
 def test_parser_requires_a_subcommand() -> None:

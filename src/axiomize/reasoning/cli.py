@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import sys
 
 from axiomize.reasoning.branch_controller import (
     Branch,
@@ -92,7 +93,11 @@ def build_parser() -> argparse.ArgumentParser:
 
 def main(argv: list[str] | None = None) -> int:
     args = build_parser().parse_args(argv)
-    return int(args.func(args))
+    try:
+        return int(args.func(args))
+    except (OSError, ValueError, KeyError, TypeError) as exc:
+        print(f"axiomize-reason: error: {exc}", file=sys.stderr)
+        return 1
 
 
 if __name__ == "__main__":

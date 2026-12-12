@@ -136,7 +136,8 @@ def cmd_solve(args: argparse.Namespace) -> int:
     from axiomize.application.services import solve_sir_service
     out = solve_sir_service({"beta": args.beta, "gamma": args.gamma,
                              "I0": args.I0, "N": args.N, "days": args.days})
-    return _dump(out, args.json)
+    rc = _dump(out, args.json)
+    return rc if out.get("status") in (None, "PASS") else 1
 
 
 def cmd_fit(args: argparse.Namespace) -> int:
@@ -163,7 +164,11 @@ def cmd_fit(args: argparse.Namespace) -> int:
         raise ValueError("CSV requires at least two data rows")
     t = np.asarray([row[0] for row in rows], dtype=float)
     y = np.asarray([row[1] for row in rows], dtype=float)
-    return _dump(fit_logistic_service({"t": t.tolist(), "y": y.tolist()}), args.json)
+    out = fit_logistic_service({"t": t.tolist(), "y": y.tolist()})
+    rc = _dump(out, args.json)
+    if out.get("status") not in (None, "PASS") or out.get("success") is False:
+        return 1
+    return rc
 
 
 def cmd_validate(args: argparse.Namespace) -> int:
@@ -358,7 +363,11 @@ def build_parser() -> argparse.ArgumentParser:
 
 def main(argv: Sequence[str] | None = None) -> int:
     args = build_parser().parse_args(argv)
-    return int(args.func(args))
+    try:
+        return int(args.func(args))
+    except (OSError, ValueError, KeyError, TypeError) as exc:
+        print(f"axiomize: error: {exc}", file=sys.stderr)
+        return 1
 
 
 if __name__ == "__main__":
