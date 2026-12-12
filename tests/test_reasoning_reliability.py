@@ -53,6 +53,34 @@ def test_bins_hand_computed_two_bin_example() -> None:
     assert brier_score([0.05, 0.15, 0.95], [False, True, True]) == pytest.approx(0.2425)
 
 
+def test_reliability_bin_rejects_invalid_counts_and_empty_bin_values() -> None:
+    with pytest.raises(ValueError, match="count must be a non-negative integer"):
+        ReliabilityBin(0.0, 0.5, -1, 0.5, 0.5)
+    with pytest.raises(ValueError, match="count must be a non-negative integer"):
+        ReliabilityBin(0.0, 0.5, True, 0.5, 0.5)
+    with pytest.raises(ValueError, match="empty bins"):
+        ReliabilityBin(0.0, 0.5, 0, 0.5, None)
+    with pytest.raises(ValueError, match="empty bins"):
+        ReliabilityBin(0.0, 0.5, 0, None, 0.5)
+    with pytest.raises(ValueError, match="require mean_score and accuracy"):
+        ReliabilityBin(0.0, 0.5, 1, None, 0.5)
+
+
+def test_reliability_bin_rejects_out_of_range_values_and_bounds() -> None:
+    with pytest.raises(ValueError, match="must be finite and in"):
+        ReliabilityBin(0.0, 0.5, 1, 1.5, 0.5)
+    with pytest.raises(ValueError, match="must be finite and in"):
+        ReliabilityBin(0.0, 0.5, 1, 0.5, float("nan"))
+    with pytest.raises(ValueError, match="must be finite and in"):
+        ReliabilityBin(0.0, 0.5, 1, True, 0.5)
+    with pytest.raises(ValueError, match="bounds must satisfy"):
+        ReliabilityBin(0.5, 0.5, 0, None, None)
+    with pytest.raises(ValueError, match="bounds must satisfy"):
+        ReliabilityBin(-0.1, 0.5, 0, None, None)
+    with pytest.raises(ValueError, match="bounds must satisfy"):
+        ReliabilityBin(0.0, 1.5, 0, None, None)
+
+
 def test_score_one_lands_in_last_bin_and_zero_in_first() -> None:
     bins = reliability_bins([0.0, 1.0], [False, True], n_bins=4)
     assert bins[0].count == 1

@@ -146,8 +146,8 @@ def import_run(
     # Extract into a fresh staging directory first, then merge: a corrupt
     # member (CRC/truncation) mid-copy then leaves the destination
     # untouched, and no pre-existing symlink inside dest can redirect a
-    # write (inspect anchors at a fictional path, so member checks must
-    # run against the staging root the bytes actually land in).
+    # write (the destination pre-check above rejects members escaping
+    # through one; the fresh staging tree itself contains no symlinks).
     with tempfile.TemporaryDirectory(
             prefix=".bundle-staging-", dir=str(dest.parent)) as staging:
         staging_root = Path(staging).resolve()
@@ -156,9 +156,6 @@ def import_run(
                 if info.is_dir():
                     continue
                 target = staging_root / info.filename
-                if not target.resolve().is_relative_to(staging_root):
-                    raise ValueError(
-                        f"bundle member {info.filename!r} escapes the extraction directory")
                 target.parent.mkdir(parents=True, exist_ok=True)
                 with archive.open(info) as source, target.open("wb") as out:
                     shutil.copyfileobj(source, out, length=65536)

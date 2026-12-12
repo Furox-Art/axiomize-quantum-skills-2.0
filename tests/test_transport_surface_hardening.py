@@ -508,6 +508,64 @@ def test_import_run_rejects_absolute_members(tmp_path: Path) -> None:
         import_run(bundle, tmp_path / "dest")
 
 
+def test_import_run_rejects_member_through_preexisting_symlink(tmp_path: Path) -> None:
+    from axiomize.runs.bundle import import_run
+
+    bundle = _zip_with(tmp_path, "link.zip", "sub/evil.txt")
+    dest = tmp_path / "dest"
+    dest.mkdir()
+    outside = tmp_path / "outside"
+    outside.mkdir()
+    try:
+        (dest / "sub").symlink_to(outside, target_is_directory=True)
+    except OSError:
+        pytest.skip("symlink creation unavailable on this platform")
+    with pytest.raises(ValueError, match="escapes the extraction directory"):
+        import_run(bundle, dest)
+    assert not (outside / "evil.txt").exists()
+
+
+def test_rest_get_service_value_error_is_400_and_unexpected_error_is_500(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from axiomize.application import services
+
+    server = _start(tmp_path, auth_token="operator-token-0123456789")
+    token = "operator-token-0123456789"
+
+    def get_capabilities():
+        headers = {"Authorization": f"Bearer {token}"}
+        request = urllib.request.Request(
+            f"http://127.0.0.1:{server.server_address[1]}/capabilities", headers=headers
+        )
+        try:
+            with urllib.request.urlopen(request, timeout=10) as response:
+                return response.status, json.loads(response.read().decode("utf-8"))
+        except urllib.error.HTTPError as exc:
+            return exc.code, json.loads(exc.read().decode("utf-8"))
+
+    try:
+
+        def bad_value():
+            raise ValueError("bad capabilities request")
+
+        monkeypatch.setattr(services, "capabilities_service", bad_value)
+        status, body = get_capabilities()
+        assert status == 400
+        assert body == {"error": "bad capabilities request"}
+
+        def boom():
+            raise RuntimeError("kaput")
+
+        monkeypatch.setattr(services, "capabilities_service", boom)
+        status, body = get_capabilities()
+        assert status == 500
+        assert body == {"error": "internal server error"}
+    finally:
+        server.shutdown()
+        server.server_close()
+
+
 def test_import_run_rejects_a_missing_bundle(tmp_path: Path) -> None:
     from axiomize.runs.bundle import import_run
 
