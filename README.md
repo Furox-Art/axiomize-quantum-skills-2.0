@@ -275,8 +275,9 @@ result is claimed.
   old syntactically invalid one. It is **not** the `latest` dist-tag any more, so a plain
   `npm install axiomize-quantum-skills-2.0` resolves to the current release. If you have pinned or
   installed `2.0.0`, upgrade.
-- GitHub Releases are signed as well: `sign-release.yml` attaches a cosign
-  keyless signature bundle (`.sigstore`) to the release source archive.
+- GitHub Releases are signed as well (signed GitHub Release assets, not PyPI or
+  npm provenance): `sign-release.yml` attaches a cosign keyless signature bundle
+  (`.sigstore`) to the release source archive.
 
 ## Documentation
 
