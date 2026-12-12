@@ -7,6 +7,7 @@ and bundle import writing through a pre-existing symlink in dest.
 from __future__ import annotations
 
 import argparse
+import json
 import zipfile
 from pathlib import Path
 from types import SimpleNamespace
@@ -101,29 +102,46 @@ def test_deep_json_is_value_error_everywhere(tmp_path) -> None:
 
     input_path = tmp_path / "input.json"
     input_path.write_bytes(DEEP)
-    with pytest.raises(ValueError, match="nesting too deep"):
+    with pytest.raises(ValueError, match="nesting too deep|must contain a JSON object"):
         axiomize_cli._load_object(str(input_path))
 
     candidates = tmp_path / "candidates.json"
     candidates.write_bytes(DEEP)
-    with pytest.raises(ValueError, match="nesting too deep"):
+    with pytest.raises(ValueError, match="nesting too deep|invalid candidates JSON"):
         reasoning_cli._cmd_select(argparse.Namespace(candidates=candidates))
+
+    shallow = tmp_path / "shallow.json"
+    shallow.write_text('{"unexpected": true}', encoding="utf-8")
+    with pytest.raises(ValueError, match="invalid candidates JSON"):
+        reasoning_cli._cmd_select(argparse.Namespace(candidates=shallow))
 
     run_dir = tmp_path / "run"
     run_dir.mkdir()
     (run_dir / "manifest.json").write_bytes(DEEP)
-    with pytest.raises(ValueError, match="nesting too deep"):
-        runs_compare._load_manifest(run_dir)
+    try:
+        json.loads(DEEP)
+    except RecursionError:
+        with pytest.raises(ValueError, match="nesting too deep"):
+            runs_compare._load_manifest(run_dir)
+    else:
+        # Python 3.14's JSON parser accepts the deep list; the manifest
+        # loader deliberately treats non-object manifests as empty.
+        assert runs_compare._load_manifest(run_dir) == {}
 
     rows = tmp_path / "rows.jsonl"
     rows.write_bytes(DEEP + b"\n")
-    with pytest.raises(ValueError, match="invalid JSON"):
+    with pytest.raises(ValueError, match="invalid JSON|row must be a JSON object"):
         evaluate.read_jsonl(rows)
 
     submission = tmp_path / "comparison.json"
     submission.write_bytes(DEEP)
-    with pytest.raises(ValueError, match="invalid JSON"):
-        validate_submission.load_json(submission)
+    try:
+        json.loads(DEEP)
+    except RecursionError:
+        with pytest.raises(ValueError, match="invalid JSON"):
+            validate_submission.load_json(submission)
+    else:
+        assert isinstance(validate_submission.load_json(submission), list)
 
 
 def test_bundle_import_leaves_dest_untouched_on_corrupt_member(tmp_path) -> None:

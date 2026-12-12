@@ -46,6 +46,9 @@ def _cmd_select(args: argparse.Namespace) -> int:
         payload = json.loads(raw.decode("utf-8"))
     except RecursionError as exc:
         raise ValueError("invalid candidates JSON: nesting too deep") from exc
+    if not isinstance(payload, dict) or not isinstance(payload.get("candidates"), list):
+        raise ValueError(
+            "invalid candidates JSON: top level must be an object with a 'candidates' list")
     candidates = [ModelCandidate(**item) for item in payload["candidates"]]
     can_select, reason, leader_id, ranking = select_model(candidates)
     print(json.dumps({"can_select": can_select, "reason": reason, "leader": leader_id, "ranking": ranking}, indent=2))
