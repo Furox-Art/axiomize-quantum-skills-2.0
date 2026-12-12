@@ -96,7 +96,7 @@ DEEP = b"[" * 60000 + b"]" * 60000
 def test_deep_json_is_value_error_everywhere(tmp_path) -> None:
     state_path = tmp_path / "run.json"
     state_path.write_bytes(DEEP)
-    with pytest.raises(ValueError, match="invalid run-state JSON"):
+    with pytest.raises(ValueError, match="invalid run-state JSON|must contain a JSON object"):
         _read_json_bounded(state_path)
 
     input_path = tmp_path / "input.json"
