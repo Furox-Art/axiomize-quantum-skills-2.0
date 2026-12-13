@@ -78,6 +78,23 @@ def test_availability_success_and_unknown_version(monkeypatch):
     assert LeanAdapter.availability().version == "unknown"
 
 
+def test_availability_caches_successful_version_probe(monkeypatch):
+    calls = []
+
+    def run(*args, **kwargs):
+        calls.append(args[0] if args else kwargs.get("args"))
+        return _Proc(returncode=0, stdout="Lean 4.30.0\n")
+
+    monkeypatch.setattr(lean_adapter.shutil, "which", lambda name: "elan")
+    monkeypatch.setattr(lean_adapter.subprocess, "run", run)
+    LeanAdapter._version_cache.clear()
+    first = LeanAdapter.availability()
+    second = LeanAdapter.availability()
+    assert first.available and second.available
+    assert first.version == second.version == "Lean 4.30.0"
+    assert len(calls) == 1
+
+
 def test_probe_version(monkeypatch):
     monkeypatch.setattr(LeanAdapter, "availability", classmethod(lambda cls: _available("v1")))
     assert LeanAdapter._probe_version() == "v1"
