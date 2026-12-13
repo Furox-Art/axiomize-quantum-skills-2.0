@@ -37,3 +37,4 @@ htmlcov/
 cov*.txt
 !/.github/coverage-floor.txt
 !/.github/mypy-baseline.txt
+cov_tmp*.json
