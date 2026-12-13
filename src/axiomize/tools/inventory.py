@@ -12,6 +12,7 @@ from axiomize.tools.logic.z3_tool import Z3Tool
 from axiomize.tools.numerical.scipy_tool import SciPyTool
 from axiomize.tools.optimization.casadi_tool import CasadiTool
 from axiomize.tools.optimization.cvxpy_tool import CvxpyTool
+from axiomize.tools.pde.fenics_tool import FEniCSAdapter
 from axiomize.tools.statistics.statsmodels_tool import StatsmodelsTool
 from axiomize.tools.symbolic.sympy_tool import SymPyTool
 
@@ -35,7 +36,7 @@ def _module_tool(name: str, module: str, distribution: str,
 
 def collect_tool_inventory() -> dict[str, Any]:
     tools: dict[str, Any] = {}
-    for cls in (SymPyTool, SciPyTool, StatsmodelsTool, CvxpyTool, CasadiTool, JAXTool, Z3Tool, LeanAdapter):
+    for cls in (SymPyTool, SciPyTool, StatsmodelsTool, CvxpyTool, CasadiTool, JAXTool, Z3Tool, FEniCSAdapter, LeanAdapter):
         meta = cls.availability()
         tools[meta.name] = {
             "available": meta.available,
@@ -59,9 +60,5 @@ def collect_tool_inventory() -> dict[str, Any]:
     tools["pymc"] = _module_tool(
         "pymc", "pymc", "pymc",
         ["bayesian_inference", "mcmc", "posterior_diagnostics"],
-    )
-    tools["fenics"] = _module_tool(
-        "fenics", "fenics", "fenics",
-        ["finite_element_method", "pde"],
     )
     return {"tools": tools}

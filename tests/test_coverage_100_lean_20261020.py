@@ -68,6 +68,9 @@ def test_availability_success_and_unknown_version(monkeypatch):
     meta = LeanAdapter.availability()
     assert meta.available and meta.version == "Lean 4.30.0"
 
+    # Successful probes are cached per toolchain; clear it so the second
+    # mocked run is actually consulted.
+    LeanAdapter._version_cache.clear()
     monkeypatch.setattr(
         lean_adapter.subprocess, "run",
         lambda *args, **kwargs: _Proc(returncode=0, stdout=""),
