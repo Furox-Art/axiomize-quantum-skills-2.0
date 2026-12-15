@@ -67,7 +67,7 @@ jobs:
             pyproject.toml
             requirements-test.txt
       - name: Install the pinned linter
-        run: python -m pip install "ruff==0.16.9"
+        run: python -m pip install -r constraints.txt
       # Configuration lives in [tool.ruff] in pyproject.toml, so the local and CI
       # rule sets cannot diverge. The gate was absent before this change even
       # though the config was already declared.
@@ -94,8 +94,8 @@ jobs:
         # different finding count for identical code, which would make the
         # ratchet below fail for reasons unrelated to the change under review.
         run: |
-          python -m pip install -r requirements-test.txt
-          python -m pip install "mypy==1.18.2" "types-PyYAML==6.0.12.20250915"
+          python -m pip install -r constraints.txt
+          python -m pip install -r constraints.txt
       - name: Install axiomize (editable) for import-based checking
         run: python -m pip install -e . --no-deps
       # Config comes from [tool.mypy] in pyproject.toml. Scoped deliberately:
@@ -130,7 +130,7 @@ jobs:
       - name: Install the pinned auditor
         run: |
           python -m pip install --upgrade pip
-          python -m pip install "pip-audit==2.9.0"
+          python -m pip install -r constraints.txt
       # Audits the declared lower bounds, which is what users resolve against.
       # Unpinned resolution means a fresh advisory can appear without any
       # commit, so this job is the early warning.
@@ -141,7 +141,7 @@ jobs:
       # failing on a missing sdist.
       - name: Audit the shipped dependency metadata
         run: |
-          python -m pip install build
+          python -m pip install -r constraints.txt
           python -m build --outdir dist
           python .github/scripts/package_contents_smoke.py --dist-dir dist
 
@@ -195,7 +195,7 @@ jobs:
             pyproject.toml
             requirements-test.txt
       - name: Install test dependencies
-        run: python -m pip install -r requirements-test.txt
+        run: python -m pip install -r constraints.txt
       - name: Install axiomize (editable) for import-based tests
         run: python -m pip install -e . --no-deps
       - name: Validate dependency graph
@@ -271,7 +271,7 @@ jobs:
             pyproject.toml
             requirements-test.txt
       - name: Install test dependencies
-        run: python -m pip install -r requirements-test.txt
+        run: python -m pip install -r constraints.txt
       - name: Install axiomize (editable) for import-based tests
         run: python -m pip install -e . --no-deps
       # The ratchet runs the full suite, including the one live-socket REST
@@ -336,7 +336,7 @@ jobs:
           # published with twine==6.2.0 -- a gate that passed on the pull request
           # and then failed the release. check_release_contract.py now asserts
           # that every twine pin here meets the metadata version we emit.
-          python -m pip install "build==1.4.0" "twine==7.0.0"
+          python -m pip install -r constraints.txt
           python -m build
       - name: Validate distribution metadata
         run: python -m twine check --strict dist/*
@@ -382,7 +382,7 @@ jobs:
       - name: Build and install the exact wheel artifact
         run: |
           python -m pip install --upgrade pip
-          python -m pip install build
+          python -m pip install -r constraints.txt
           python -m build --wheel
           python -m pip install --force-reinstall dist/*.whl
       - name: Validate installed dependency graph
@@ -432,7 +432,7 @@ jobs:
       - name: Build exact wheel
         run: |
           python -m pip install --upgrade pip
-          python -m pip install build
+          python -m pip install -r constraints.txt
           python -m build --wheel
       - name: Install and smoke real wheel + CLI
         run: python .github/scripts/platform_wheel_cli_smoke.py --wheel-dir dist
@@ -475,7 +475,7 @@ jobs:
       - name: Install the Python package the launcher invokes
         run: |
           python -m pip install --upgrade pip
-          python -m pip install -r requirements-test.txt
+          python -m pip install -r constraints.txt
           python -m pip install .
       - name: Launch the Python CLI through the npm entry point
         run: npm run smoke

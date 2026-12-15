@@ -248,6 +248,18 @@ def _strip_yaml_comment(line: str) -> str:
     return line
 
 
+def _constraints_twine_pin() -> str | None:
+    """Twine version pinned by the hashed lockfile, if it pins twine."""
+    path = ROOT / "constraints.txt"
+    if not path.is_file():
+        return None
+    match = re.search(
+        r"(?m)^twine==([0-9][0-9A-Za-z.\-]*)",
+        path.read_text(encoding="utf-8"),
+    )
+    return match.group(1) if match else None
+
+
 def _twine_pin_failures(
     metadata_version: str, workflow_dir: Path | None = None
 ) -> list[str]:
@@ -277,6 +289,12 @@ def _twine_pin_failures(
             continue
         rel = path.name
         pins = re.findall(r"twine==([0-9][0-9A-Za-z.\-]*)", code)
+        if not pins and "constraints.txt" in code:
+            # The pin lives in the hashed lockfile (-r constraints.txt)
+            # instead of the workflow text; it is still a pin.
+            lockfile_pin = _constraints_twine_pin()
+            if lockfile_pin is not None:
+                pins = [lockfile_pin]
         if not pins:
             failures.append(
                 f"{rel} runs `twine check` without pinning twine, so the gate and "
