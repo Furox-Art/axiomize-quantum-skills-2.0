@@ -208,19 +208,10 @@ def test_mcp_uncertainty_calls_core_service():
 def test_rest_sensitivity_route_exists_live():
     """REST sensitivity endpointi core sensitivity_service'e bagli olmali.
 
-    Marked `network` for cost, not for flakiness. The endpoint runs a hardcoded
-    1000-sample Monte Carlo per call, so one request costs ~30s and the coverage
-    job does not need to pay that. It is no longer unreliable: _rest_post retries
-    transport-level failures and allows a 300s timeout, both of which were added
-    after the endpoint turned out to be slower than the old 60s client timeout
-    under --cov tracing.
-
-    TODO: give /sensitivity a sample-count parameter so this test can use a small
-    budget instead of paying for the full Monte Carlo.
-
-    GERCEK: rest_server.py'de /sensitivity rotasi yok (404); oysa
-    sensitivity_service ve MCP sensitivity_analysis mevcut.
-    Bu test parite kirik oldugu icin FAIL verir.
+    Marked `network` for cost, not for flakiness. The endpoint accepts a
+    `samples` parameter (default 1000); this test passes samples=8 so the
+    live Monte Carlo stays cheap. _rest_post retries transport failures
+    and allows a 300s timeout.
     """
     from axiomize.server.rest_server import start_server
 
@@ -231,7 +222,7 @@ def test_rest_sensitivity_route_exists_live():
     try:
         code, body = _rest_post(
             port, "/sensitivity",
-            {"params": {"beta": 0.3, "gamma": 0.1}, "N": 100000.0, "I0": 10.0},
+            {"params": {"beta": 0.3, "gamma": 0.1}, "N": 100000.0, "I0": 10.0, "samples": 8},
             token=srv.auth_token,
         )
         assert code == 200, (
