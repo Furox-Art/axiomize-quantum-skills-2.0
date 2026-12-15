@@ -33,8 +33,6 @@ __all__ = [
     "ModelFamily",
     "ModelIR",
     "ProvenanceEvent",
-    "ScientificConstraintFailure",
-    "UnsupportedModelExecution",
     "build_execution_plan",
     "discover_sparse_dynamics",
     "estimate_compute",
@@ -57,14 +55,6 @@ __all__ = [
     "validate_model",
     "validity_scan",
 ]
-
-
-class UnsupportedModelExecution(NotImplementedError):
-    """Raised only when a valid IR has no native generic executor yet."""
-
-
-class ScientificConstraintFailure(ValueError):
-    """Raised when caller explicitly requests fail-fast scientific validation."""
 
 
 def _module_present(name: str) -> bool:
